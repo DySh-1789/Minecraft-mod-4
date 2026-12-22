@@ -2,8 +2,10 @@ package com.dysh.ironandwyrm.weapon.ballistics;
 
 import com.dysh.ironandwyrm.config.ModConfig;
 import com.dysh.ironandwyrm.network.packet.TracerEffectPacket;
+import com.dysh.ironandwyrm.registry.ModDamageTypes;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.block.ShapeContext;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.EntityAttributes;
@@ -22,6 +24,7 @@ import net.minecraft.world.RaycastContext;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -29,8 +32,9 @@ import java.util.Set;
 
 /**
  * Server-side hitscan raycaster with zero projectile entity overhead.
- * Checks blocks, vanilla living entities, and multi-part DamageTargetPart hitboxes (Stage 4 Dragons).
- * Dispatches compact S2C TracerEffectPacket to tracking players for client-side visuals.
+ * - Safe when shooter == null (uses ShapeContext.absent() for Auto-Turret shots)
+ * - Uses bypasses_armor ballistic DamageType so armor/AP is applied exactly once
+ * - Applies dragonBonus strictly to DamageTargetPart or entities in ModDamageTypes.DRAGONS tag
  */
 public final class HitscanBallistics {
     private HitscanBallistics() {
@@ -45,7 +49,7 @@ public final class HitscanBallistics {
         double maxRange,
         float armorPenetration,
         float headshotMultiplier,
-        float bonusMultiplier,
+        float dragonBonusMultiplier,
         int pierceCount,
         int tracerColor
     ) {}
@@ -54,18 +58,18 @@ public final class HitscanBallistics {
 
     private record RayCandidate(Entity entity, @Nullable DamageTargetPart part, double distance, Vec3d hitPos) {}
 
+    public static BlockHitResult raycastBlocks(ServerWorld world, Vec3d start, Vec3d end, @Nullable Entity shooter) {
+        RaycastContext ctx = shooter != null
+            ? new RaycastContext(start, end, RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, shooter)
+            : new RaycastContext(start, end, RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, ShapeContext.absent());
+        return world.raycast(ctx);
+    }
+
     public static ShotResult fire(ServerWorld world, ShotRequest req) {
         Vec3d dir = req.direction().normalize();
         Vec3d maxEnd = req.origin().add(dir.multiply(req.maxRange()));
 
-        BlockHitResult blockHit = world.raycast(new RaycastContext(
-            req.origin(),
-            maxEnd,
-            RaycastContext.ShapeType.COLLIDER,
-            RaycastContext.FluidHandling.NONE,
-            req.shooter()
-        ));
-
+        BlockHitResult blockHit = raycastBlocks(world, req.origin(), maxEnd, req.shooter());
         double maxDist = blockHit.getType() == HitResult.Type.BLOCK
             ? req.origin().distanceTo(blockHit.getPos())
             : req.maxRange();
@@ -100,7 +104,7 @@ public final class HitscanBallistics {
         int remainingHits = Math.max(1, req.pierceCount());
         Set<Entity> damagedOwners = new HashSet<>();
 
-        DamageSource damageSource = createDamageSource(world, req.shooter());
+        DamageSource damageSource = ModDamageTypes.ballistic(world, req.shooter());
         float scaledBase = (float) (req.baseDamage() * ModConfig.get().firearmDamageMultiplier);
 
         for (RayCandidate candidate : candidates) {
@@ -108,22 +112,19 @@ public final class HitscanBallistics {
                 break;
             }
             Entity targetOwner = candidate.part() != null ? candidate.part().getOwnerEntity() : candidate.entity();
-            if (targetOwner == null || targetOwner == req.shooter() || !damagedOwners.add(targetOwner)) {
+            if (targetOwner == null || targetOwner == req.shooter() || damagedOwners.contains(targetOwner)) {
                 continue;
             }
 
-            anyHit = true;
-            remainingHits--;
+            boolean hitIsCrit = false;
+            boolean applied = false;
 
-            boolean applied;
             if (candidate.part() != null) {
                 DamageTargetPart part = candidate.part();
                 double armor = (targetOwner instanceof LivingEntity living)
-                    ? living.getArmor() * part.getArmorMultiplier()
+                    ? living.getAttributeValue(EntityAttributes.GENERIC_ARMOR) * part.getArmorMultiplier()
                     : 0.0;
-                boolean weak = part.isWeakSpot();
-                if (weak) anyCrit = true;
-
+                hitIsCrit = part.isWeakSpot();
                 float dmg = BallisticsMath.computeEffectiveDamage(
                     scaledBase,
                     candidate.distance(),
@@ -131,16 +132,15 @@ public final class HitscanBallistics {
                     req.maxRange(),
                     armor,
                     req.armorPenetration(),
-                    weak,
+                    hitIsCrit,
                     part.getDamageMultiplier(),
-                    req.bonusMultiplier()
+                    req.dragonBonusMultiplier()
                 );
                 applied = part.applyPartDamage(damageSource, dmg, req.armorPenetration());
             } else if (candidate.entity() instanceof LivingEntity living) {
                 double armor = living.getAttributeValue(EntityAttributes.GENERIC_ARMOR);
-                boolean headshot = candidate.hitPos().y >= living.getEyeY() - 0.18
-                    && living.getHeight() >= 1.2f;
-                if (headshot) anyCrit = true;
+                hitIsCrit = candidate.hitPos().y >= living.getEyeY() - 0.18 && living.getHeight() >= 1.2f;
+                float bonus = living.getType().isIn(ModDamageTypes.DRAGONS) ? req.dragonBonusMultiplier() : 1.0f;
 
                 float dmg = BallisticsMath.computeEffectiveDamage(
                     scaledBase,
@@ -149,28 +149,32 @@ public final class HitscanBallistics {
                     req.maxRange(),
                     armor,
                     req.armorPenetration(),
-                    headshot,
+                    hitIsCrit,
                     req.headshotMultiplier(),
-                    req.bonusMultiplier()
+                    bonus
                 );
+                int prevRegen = living.timeUntilRegen;
                 living.timeUntilRegen = 0;
                 applied = living.damage(damageSource, dmg);
-                if (applied && headshot) {
+                if (!applied) {
+                    living.timeUntilRegen = prevRegen;
+                } else if (hitIsCrit) {
                     world.playSound(null, living.getBlockPos(), SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP,
                         SoundCategory.PLAYERS, 0.35f, 1.85f);
                 }
-            } else {
-                applied = false;
             }
 
             if (applied) {
+                damagedOwners.add(targetOwner);
+                anyHit = true;
+                if (hitIsCrit) anyCrit = true;
+                remainingHits--;
                 world.spawnParticles(ParticleTypes.CRIT,
                     candidate.hitPos().x, candidate.hitPos().y, candidate.hitPos().z,
-                    anyCrit ? 6 : 2, 0.1, 0.1, 0.1, 0.08);
-            }
-
-            if (remainingHits <= 0) {
-                finalEnd = candidate.hitPos();
+                    hitIsCrit ? 6 : 2, 0.1, 0.1, 0.1, 0.08);
+                if (remainingHits <= 0) {
+                    finalEnd = candidate.hitPos();
+                }
             }
         }
 
@@ -180,7 +184,6 @@ public final class HitscanBallistics {
                 finalEnd.x, finalEnd.y, finalEnd.z, 2, 0.04, 0.04, 0.04, 0.01);
         }
 
-        // Send compact tracer effect packet to all nearby tracking players
         TracerEffectPacket tracerPacket = new TracerEffectPacket(
             req.origin().x, req.origin().y, req.origin().z,
             finalEnd.x, finalEnd.y, finalEnd.z,
@@ -188,23 +191,18 @@ public final class HitscanBallistics {
             hitBlock
         );
         BlockPos originBlock = BlockPos.ofFloored(req.origin());
-        for (ServerPlayerEntity tracking : PlayerLookup.tracking(world, originBlock)) {
-            ServerPlayNetworking.send(tracking, tracerPacket);
+        Collection<ServerPlayerEntity> tracking = PlayerLookup.tracking(world, originBlock);
+        boolean sentToShooter = false;
+        for (ServerPlayerEntity player : tracking) {
+            ServerPlayNetworking.send(player, tracerPacket);
+            if (player == req.shooter()) {
+                sentToShooter = true;
+            }
         }
-        if (req.shooter() instanceof ServerPlayerEntity sp && !PlayerLookup.tracking(world, originBlock).contains(sp)) {
+        if (req.shooter() instanceof ServerPlayerEntity sp && !sentToShooter) {
             ServerPlayNetworking.send(sp, tracerPacket);
         }
 
         return new ShotResult(anyHit, anyCrit, finalEnd);
-    }
-
-    private static DamageSource createDamageSource(ServerWorld world, @Nullable Entity shooter) {
-        if (shooter instanceof ServerPlayerEntity player) {
-            return world.getDamageSources().playerAttack(player);
-        }
-        if (shooter instanceof LivingEntity living) {
-            return world.getDamageSources().mobAttack(living);
-        }
-        return world.getDamageSources().generic();
     }
 }

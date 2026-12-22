@@ -149,7 +149,7 @@ public final class StationRecipeManager {
             List.of(
                 new StationRecipe.IngredientEntry(modId("mythril_ingot"), 6),
                 new StationRecipe.IngredientEntry(modId("tungsten_ingot"), 4),
-                new StationRecipe.IngredientEntry(modId("mana_cell"), 2),
+                new StationRecipe.IngredientEntry(modId("mana_crystal"), 6),
                 new StationRecipe.IngredientEntry(modId("polymer"), 4)
             ),
             modId("arcane_replicator"), 1

@@ -11,7 +11,7 @@ import net.minecraft.entity.mob.HostileEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.inventory.Inventories;
-import net.minecraft.inventory.Inventory;
+import net.minecraft.inventory.SidedInventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
@@ -26,8 +26,11 @@ import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.collection.DefaultedList;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
@@ -37,20 +40,19 @@ import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache
 import software.bernie.geckolib.core.animation.AnimatableManager;
 import software.bernie.geckolib.core.animation.AnimationController;
 import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.Comparator;
 import java.util.List;
 
 /**
- * ARK-style defensive Auto-Turret powered by internal 3x3 ammo inventory.
- * Fires server-side HitscanBallistics rays (zero BulletEntity overhead).
- * Supports applyEmp(ticks) for Stage 4 Storm Dragon EMP blasts.
+ * ARK-style defensive Auto-Turret with LOS check, distinct ammo ballistics (9mm/5.56mm/.50 Mythril),
+ * SidedInventory validation for hoppers, and Storm Dragon EMP disable hook.
  */
-public class AutoTurretBlockEntity extends BlockEntity implements GeoBlockEntity, Inventory, NamedScreenHandlerFactory {
+public class AutoTurretBlockEntity extends BlockEntity implements GeoBlockEntity, SidedInventory, NamedScreenHandlerFactory {
     public static final double RANGE = 28.0;
     private static final int FIRE_INTERVAL_TICKS = 6;
+    private static final int[] ALL_SLOTS = {0, 1, 2, 3, 4, 5, 6, 7, 8};
 
     private static final RawAnimation IDLE_ANIM = RawAnimation.begin().thenLoop("idle");
     private static final RawAnimation FIRE_ANIM = RawAnimation.begin().thenPlay("fire");
@@ -61,6 +63,7 @@ public class AutoTurretBlockEntity extends BlockEntity implements GeoBlockEntity
     private int cooldown = 0;
     private int empDisabledTicks = 0;
     private float targetYaw = 0.0f;
+    private float prevTargetYaw = 0.0f;
 
     public AutoTurretBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.AUTO_TURRET, pos, state);
@@ -68,6 +71,10 @@ public class AutoTurretBlockEntity extends BlockEntity implements GeoBlockEntity
 
     public float getTargetYaw() {
         return targetYaw;
+    }
+
+    public float getPrevTargetYaw() {
+        return prevTargetYaw;
     }
 
     public boolean isEmpDisabled() {
@@ -92,6 +99,10 @@ public class AutoTurretBlockEntity extends BlockEntity implements GeoBlockEntity
         }
         if (be.empDisabledTicks > 0) {
             be.empDisabledTicks--;
+            if (be.empDisabledTicks == 0) {
+                be.markDirty();
+                be.sync();
+            }
             return;
         }
         if (be.cooldown > 0) {
@@ -114,17 +125,39 @@ public class AutoTurretBlockEntity extends BlockEntity implements GeoBlockEntity
             return;
         }
         targets.sort(Comparator.comparingDouble(e -> e.squaredDistanceTo(origin)));
-        LivingEntity target = targets.get(0);
-        Vec3d targetPos = target.getEyePos().subtract(0, target.getHeight() * 0.25, 0);
-        Vec3d dir = targetPos.subtract(origin).normalize();
 
+        // Pick closest hostile with clear line of sight (don't waste ammo firing into walls!)
+        LivingEntity chosen = null;
+        Vec3d chosenAim = null;
+        for (LivingEntity candidate : targets) {
+            Vec3d aim = candidate.getEyePos().subtract(0, candidate.getHeight() * 0.25, 0);
+            BlockHitResult los = HitscanBallistics.raycastBlocks(serverWorld, origin, aim, null);
+            if (los.getType() == HitResult.Type.MISS) {
+                chosen = candidate;
+                chosenAim = aim;
+                break;
+            }
+        }
+        if (chosen == null) {
+            return;
+        }
+
+        Vec3d dir = chosenAim.subtract(origin).normalize();
+        be.prevTargetYaw = be.targetYaw;
         be.targetYaw = (float) (MathHelper.atan2(-dir.x, dir.z) * (180.0 / Math.PI));
         be.sync();
 
-        boolean isMythril = ammoStack.isOf(ModItems.AMMO_50_MYTHRIL);
-        float dmg = isMythril ? 16.0f : 7.5f;
-        float pen = isMythril ? 0.85f : 0.45f;
-        int color = isMythril ? AmmoType.BMG_50_MYTHRIL.getTracerColor() : AmmoType.MM_556.getTracerColor();
+        float dmg;
+        float pen;
+        float dragonBonus;
+        int color;
+        if (ammoStack.isOf(ModItems.AMMO_50_MYTHRIL)) {
+            dmg = 16.0f; pen = 0.78f; dragonBonus = 1.25f; color = AmmoType.BMG_50_MYTHRIL.getTracerColor();
+        } else if (ammoStack.isOf(ModItems.AMMO_9MM)) {
+            dmg = 5.0f; pen = 0.20f; dragonBonus = 1.0f; color = AmmoType.MM_9.getTracerColor();
+        } else {
+            dmg = 8.0f; pen = 0.45f; dragonBonus = 1.0f; color = AmmoType.MM_556.getTracerColor();
+        }
 
         HitscanBallistics.fire(serverWorld, new HitscanBallistics.ShotRequest(
             origin.add(dir.multiply(0.65)),
@@ -135,7 +168,7 @@ public class AutoTurretBlockEntity extends BlockEntity implements GeoBlockEntity
             RANGE + 4.0,
             pen,
             1.25f,
-            isMythril ? 1.25f : 1.0f,
+            dragonBonus,
             1,
             color
         ));
@@ -143,6 +176,7 @@ public class AutoTurretBlockEntity extends BlockEntity implements GeoBlockEntity
         ammoStack.decrement(1);
         be.cooldown = FIRE_INTERVAL_TICKS;
         be.markDirty();
+        serverWorld.updateComparators(pos, state.getBlock());
         be.triggerAnim("main", "fire");
         serverWorld.playSound(null, pos, SoundEvents.ENTITY_FIREWORK_ROCKET_LARGE_BLAST,
             SoundCategory.BLOCKS, 0.55f, 1.65f);
@@ -172,9 +206,11 @@ public class AutoTurretBlockEntity extends BlockEntity implements GeoBlockEntity
     @Override
     public void readNbt(NbtCompound nbt) {
         super.readNbt(nbt);
+        inventory.clear();
         Inventories.readNbt(nbt, inventory);
         empDisabledTicks = nbt.getInt("EmpTicks");
         targetYaw = nbt.getFloat("TargetYaw");
+        prevTargetYaw = targetYaw;
     }
 
     @Override
@@ -199,7 +235,23 @@ public class AutoTurretBlockEntity extends BlockEntity implements GeoBlockEntity
         return new Generic3x3ContainerScreenHandler(syncId, playerInventory, this);
     }
 
-    // Inventory
+    // SidedInventory (restrict hopper insertion to valid turret ammo)
+    @Override
+    public int[] getAvailableSlots(Direction side) { return ALL_SLOTS; }
+
+    @Override
+    public boolean canInsert(int slot, ItemStack stack, @Nullable Direction dir) {
+        return isValidTurretAmmo(stack.getItem());
+    }
+
+    @Override
+    public boolean canExtract(int slot, ItemStack stack, Direction dir) { return true; }
+
+    @Override
+    public boolean isValid(int slot, ItemStack stack) {
+        return isValidTurretAmmo(stack.getItem());
+    }
+
     @Override
     public int size() { return inventory.size(); }
 
@@ -222,7 +274,11 @@ public class AutoTurretBlockEntity extends BlockEntity implements GeoBlockEntity
     }
 
     @Override
-    public ItemStack removeStack(int slot) { return Inventories.removeStack(inventory, slot); }
+    public ItemStack removeStack(int slot) {
+        ItemStack res = Inventories.removeStack(inventory, slot);
+        if (!res.isEmpty()) markDirty();
+        return res;
+    }
 
     @Override
     public void setStack(int slot, ItemStack stack) {
@@ -231,10 +287,13 @@ public class AutoTurretBlockEntity extends BlockEntity implements GeoBlockEntity
     }
 
     @Override
-    public boolean canPlayerUse(PlayerEntity player) { return Inventory.canPlayerUse(this, player); }
+    public boolean canPlayerUse(PlayerEntity player) { return net.minecraft.inventory.Inventory.canPlayerUse(this, player); }
 
     @Override
-    public void clear() { inventory.clear(); }
+    public void clear() {
+        inventory.clear();
+        markDirty();
+    }
 
     // GeckoLib
     @Override

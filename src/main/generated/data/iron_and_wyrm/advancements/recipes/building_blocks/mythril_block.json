@@ -15,7 +15,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "minecraft:mythril_block"
+        "recipe": "iron_and_wyrm:mythril_block"
       },
       "trigger": "minecraft:recipe_unlocked"
     }
@@ -28,7 +28,7 @@
   ],
   "rewards": {
     "recipes": [
-      "minecraft:mythril_block"
+      "iron_and_wyrm:mythril_block"
     ]
   }
 }

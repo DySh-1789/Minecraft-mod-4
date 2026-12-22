@@ -172,7 +172,7 @@ public final class ModBiomes {
 
     private static Biome createFrostwyrmTundra(RegistryEntryLookup<PlacedFeature> placed, RegistryEntryLookup<ConfiguredCarver<?>> carvers) {
         GenerationSettings.LookupBackedBuilder gen = baseGen(placed, carvers);
-        gen.feature(GenerationStep.Feature.UNDERGROUND_ORES, ModPlacedFeatures.SALTPETER_ORE_PLACED);
+        gen.feature(GenerationStep.Feature.UNDERGROUND_ORES, ModPlacedFeatures.SALTPETER_ORE_RICH);
         gen.feature(GenerationStep.Feature.UNDERGROUND_ORES, ModPlacedFeatures.TUNGSTEN_ORE_RICH);
         DefaultBiomeFeatures.addFrozenTopLayer(gen);
         gen.feature(GenerationStep.Feature.VEGETAL_DECORATION, VegetationPlacedFeatures.TREES_SNOWY);
@@ -230,7 +230,7 @@ public final class ModBiomes {
 
     private static Biome createFrontierPlains(RegistryEntryLookup<PlacedFeature> placed, RegistryEntryLookup<ConfiguredCarver<?>> carvers) {
         GenerationSettings.LookupBackedBuilder gen = baseGen(placed, carvers);
-        gen.feature(GenerationStep.Feature.UNDERGROUND_ORES, ModPlacedFeatures.SALTPETER_ORE_PLACED);
+        gen.feature(GenerationStep.Feature.UNDERGROUND_ORES, ModPlacedFeatures.SALTPETER_ORE_RICH);
         DefaultBiomeFeatures.addPlainsTallGrass(gen);
         DefaultBiomeFeatures.addPlainsFeatures(gen);
         DefaultBiomeFeatures.addDefaultGrass(gen);

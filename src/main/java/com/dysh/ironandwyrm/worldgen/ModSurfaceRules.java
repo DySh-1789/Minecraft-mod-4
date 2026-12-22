@@ -15,6 +15,7 @@ public final class ModSurfaceRules {
 
     public static MaterialRules.MaterialRule makeRules() {
         MaterialRules.MaterialRule elvenMoss = block(ModBlocks.ELVEN_MOSS_BLOCK);
+        MaterialRules.MaterialRule grassBlock = block(Blocks.GRASS_BLOCK);
         MaterialRules.MaterialRule dirt = block(Blocks.DIRT);
         MaterialRules.MaterialRule volcanicAsh = block(ModBlocks.VOLCANIC_ASH_BLOCK);
         MaterialRules.MaterialRule scorchedEarth = block(ModBlocks.SCORCHED_EARTH_BLOCK);
@@ -44,7 +45,7 @@ public final class ModSurfaceRules {
         MaterialRules.MaterialRule dragonPeaks = MaterialRules.condition(
             MaterialRules.biome(ModBiomes.DRAGON_PEAKS),
             MaterialRules.sequence(
-                MaterialRules.condition(MaterialRules.STONE_DEPTH_FLOOR, volcanicAsh),
+                MaterialRules.condition(MaterialRules.STONE_DEPTH_FLOOR, MaterialRules.condition(isAtOrAboveWater, volcanicAsh)),
                 MaterialRules.condition(MaterialRules.STONE_DEPTH_FLOOR_WITH_SURFACE_DEPTH, basalt)
             )
         );
@@ -65,6 +66,14 @@ public final class ModSurfaceRules {
             )
         );
 
+        MaterialRules.MaterialRule frontierPlains = MaterialRules.condition(
+            MaterialRules.biome(ModBiomes.FRONTIER_PLAINS),
+            MaterialRules.sequence(
+                MaterialRules.condition(MaterialRules.STONE_DEPTH_FLOOR, MaterialRules.condition(isAtOrAboveWater, grassBlock)),
+                MaterialRules.condition(MaterialRules.STONE_DEPTH_FLOOR_WITH_SURFACE_DEPTH, dirt)
+            )
+        );
+
         return MaterialRules.condition(
             MaterialRules.surface(),
             MaterialRules.sequence(
@@ -72,7 +81,8 @@ public final class ModSurfaceRules {
                 orcishBadlands,
                 dragonPeaks,
                 frostwyrmTundra,
-                arcaneHighlands
+                arcaneHighlands,
+                frontierPlains
             )
         );
     }

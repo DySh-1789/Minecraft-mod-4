@@ -7,6 +7,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.projectile.thrown.ThrownEntity;
+import net.minecraft.nbt.NbtCompound;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
@@ -15,6 +16,7 @@ import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.world.World;
+import org.jetbrains.annotations.Nullable;
 
 public class PlasmaBoltEntity extends ThrownEntity {
     private static final int MAX_AGE = 90;
@@ -36,13 +38,27 @@ public class PlasmaBoltEntity extends ThrownEntity {
     }
 
     @Override
+    protected void writeCustomDataToNbt(NbtCompound nbt) {
+        super.writeCustomDataToNbt(nbt);
+        nbt.putFloat("PlasmaDamage", damage);
+    }
+
+    @Override
+    protected void readCustomDataFromNbt(NbtCompound nbt) {
+        super.readCustomDataFromNbt(nbt);
+        if (nbt.contains("PlasmaDamage")) {
+            damage = nbt.getFloat("PlasmaDamage");
+        }
+    }
+
+    @Override
     public void tick() {
         super.tick();
         if (this.getWorld().isClient) {
             this.getWorld().addParticle(ParticleTypes.PORTAL, getX(), getY(), getZ(), 0, 0, 0);
             this.getWorld().addParticle(ParticleTypes.ELECTRIC_SPARK, getX(), getY(), getZ(), 0, 0, 0);
         } else if (this.age > MAX_AGE) {
-            burst();
+            burst(null);
         }
     }
 
@@ -51,17 +67,19 @@ public class PlasmaBoltEntity extends ThrownEntity {
         super.onEntityHit(hitResult);
         if (!this.getWorld().isClient) {
             Entity target = hitResult.getEntity();
+            Entity ownerTarget = target;
             float dmg = (float) (damage * ModConfig.get().firearmDamageMultiplier);
             if (target instanceof DamageTargetPart part) {
-                part.applyPartDamage(getDamageSources().magic(), dmg * part.getDamageMultiplier(), 0.85f);
-                if (part.getOwnerEntity() != null) {
-                    part.getOwnerEntity().setOnFireFor(5);
+                ownerTarget = part.getOwnerEntity();
+                part.applyPartDamage(getDamageSources().indirectMagic(this, getOwner()), dmg * part.getDamageMultiplier(), 0.80f);
+                if (ownerTarget != null) {
+                    ownerTarget.setOnFireFor(5);
                 }
             } else {
-                target.damage(getDamageSources().magic(), dmg);
+                target.damage(getDamageSources().indirectMagic(this, getOwner()), dmg);
                 target.setOnFireFor(5);
             }
-            burst();
+            burst(ownerTarget);
         }
     }
 
@@ -69,20 +87,24 @@ public class PlasmaBoltEntity extends ThrownEntity {
     protected void onCollision(HitResult hitResult) {
         super.onCollision(hitResult);
         if (!this.getWorld().isClient && hitResult.getType() == HitResult.Type.BLOCK) {
-            burst();
+            burst(null);
         }
     }
 
-    private void burst() {
+    private void burst(@Nullable Entity directHitOwner) {
         if (this.getWorld() instanceof ServerWorld serverWorld) {
             serverWorld.spawnParticles(ParticleTypes.DRAGON_BREATH, getX(), getY(), getZ(), 24, 0.8, 0.8, 0.8, 0.05);
             serverWorld.spawnParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY(), getZ(), 18, 0.6, 0.6, 0.6, 0.15);
             serverWorld.playSound(null, getBlockPos(), SoundEvents.ENTITY_EVOKER_CAST_SPELL, SoundCategory.PLAYERS, 1.4f, 0.7f);
             float aoeDmg = (float) (damage * 0.5 * ModConfig.get().firearmDamageMultiplier);
             Box box = getBoundingBox().expand(4.0);
-            for (Entity e : serverWorld.getOtherEntities(this, box, ent -> ent instanceof LivingEntity && ent != getOwner())) {
-                e.damage(getDamageSources().magic(), aoeDmg);
-                e.setOnFireFor(4);
+            for (Entity e : serverWorld.getOtherEntities(this, box, ent -> ent instanceof LivingEntity && ent != getOwner() && ent != directHitOwner)) {
+                double dist = e.distanceTo(this);
+                if (dist <= 4.0) {
+                    float scale = (float) Math.max(0.25, 1.0 - (dist / 5.0));
+                    e.damage(getDamageSources().indirectMagic(this, getOwner()), aoeDmg * scale);
+                    e.setOnFireFor(4);
+                }
             }
         }
         this.discard();

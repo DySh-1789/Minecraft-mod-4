@@ -7,19 +7,6 @@ public final class BallisticsMath {
     private BallisticsMath() {
     }
 
-    /**
-     * Computes effective firearm damage with distance falloff, armor penetration, and weak-spot/type bonuses.
-     *
-     * @param baseDamage        raw weapon damage per bullet/pellet
-     * @param distance          distance from muzzle to hit point in blocks
-     * @param effectiveRange    range up to which damage stays at 100%
-     * @param maxRange          range beyond which damage reaches floor (35%)
-     * @param targetArmor       vanilla/custom armor rating (e.g. 0..30+)
-     * @param armorPenetration  fraction [0..1] of armor ignored by weapon/ammo
-     * @param weakSpot          true if headshot or multi-part weak spot
-     * @param weakSpotMult      multiplier when weakSpot is true (e.g. 1.75 - 2.0)
-     * @param bonusMult         situational multiplier (e.g. dragon/silver bonus)
-     */
     public static float computeEffectiveDamage(
         float baseDamage,
         double distance,
@@ -31,24 +18,31 @@ public final class BallisticsMath {
         float weakSpotMult,
         float bonusMult
     ) {
-        if (baseDamage <= 0.0f) {
+        if (!Float.isFinite(baseDamage) || baseDamage <= 0.0f) {
             return 0.0f;
         }
-        double falloff = computeFalloff(distance, effectiveRange, maxRange);
-        float clampedPen = Math.max(0.0f, Math.min(1.0f, armorPenetration));
-        double effectiveArmor = Math.max(0.0, targetArmor * (1.0 - clampedPen));
-        // Smooth ARK-like mitigation: each effective armor point reduces damage by ~2.8%, capped at 75% reduction
+        double safeDist = Double.isFinite(distance) ? Math.max(0.0, distance) : 0.0;
+        double safeArmor = Double.isFinite(targetArmor) ? Math.max(0.0, targetArmor) : 0.0;
+        float safePen = Float.isFinite(armorPenetration) ? Math.max(0.0f, Math.min(1.0f, armorPenetration)) : 0.0f;
+        float safeBonus = Float.isFinite(bonusMult) ? Math.max(0.0f, bonusMult) : 1.0f;
+        float safeWeakMult = Float.isFinite(weakSpotMult) ? Math.max(1.0f, weakSpotMult) : 1.0f;
+
+        double falloff = computeFalloff(safeDist, effectiveRange, maxRange);
+        double effectiveArmor = Math.max(0.0, safeArmor * (1.0 - safePen));
         double armorFactor = 1.0 - Math.min(0.75, effectiveArmor * 0.028);
 
-        double result = baseDamage * falloff * armorFactor * bonusMult;
+        double result = baseDamage * falloff * armorFactor * safeBonus;
         if (weakSpot) {
-            result *= Math.max(1.0f, weakSpotMult);
+            result *= safeWeakMult;
+        }
+        if (!Double.isFinite(result)) {
+            return 0.0f;
         }
         return (float) Math.max(0.5, result);
     }
 
     public static double computeFalloff(double distance, double effectiveRange, double maxRange) {
-        if (distance <= effectiveRange || maxRange <= effectiveRange) {
+        if (!Double.isFinite(distance) || distance <= effectiveRange || maxRange <= effectiveRange) {
             return 1.0;
         }
         if (distance >= maxRange) {
@@ -58,11 +52,6 @@ public final class BallisticsMath {
         return 1.0 - (0.65 * t);
     }
 
-    /**
-     * Exact ray-AABB slab intersection.
-     *
-     * @return distance t >= 0 along unit direction vector, or -1 if no hit within maxDist
-     */
     public static double intersectRayAabb(
         double ox, double oy, double oz,
         double dx, double dy, double dz,
@@ -70,10 +59,12 @@ public final class BallisticsMath {
         double minX, double minY, double minZ,
         double maxX, double maxY, double maxZ
     ) {
+        if (!Double.isFinite(maxDist) || maxDist < 0.0) {
+            return -1.0;
+        }
         double tMin = 0.0;
         double tMax = maxDist;
 
-        // X slab
         if (Math.abs(dx) < 1e-8) {
             if (ox < minX || ox > maxX) return -1.0;
         } else {
@@ -86,7 +77,6 @@ public final class BallisticsMath {
             if (tMin > tMax) return -1.0;
         }
 
-        // Y slab
         if (Math.abs(dy) < 1e-8) {
             if (oy < minY || oy > maxY) return -1.0;
         } else {
@@ -99,7 +89,6 @@ public final class BallisticsMath {
             if (tMin > tMax) return -1.0;
         }
 
-        // Z slab
         if (Math.abs(dz) < 1e-8) {
             if (oz < minZ || oz > maxZ) return -1.0;
         } else {
@@ -116,33 +105,44 @@ public final class BallisticsMath {
     }
 
     /**
-     * Applies angular spread to a unit direction vector using normalized random offsets in [-1, 1].
+     * Applies circular cone spread using polar coordinates (radius in [0,1], angle in [0, 2*PI))
+     * so corner pellets don't exceed spreadDegrees by sqrt(2).
+     *
+     * @param unitRandRadius random value in [0, 1] (sqrt applied for uniform disk distribution)
+     * @param unitRandAngle  random value in [0, 1] mapped to [0, 2*PI)
      */
-    public static double[] applySpread(double dx, double dy, double dz, float spreadDegrees, double randX, double randY) {
-        if (spreadDegrees <= 0.0f) {
+    public static double[] applySpread(double dx, double dy, double dz, float spreadDegrees, double unitRandRadius, double unitRandAngle) {
+        if (!Float.isFinite(spreadDegrees) || spreadDegrees <= 0.0f) {
             return new double[]{dx, dy, dz};
         }
+        double dirLen = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (dirLen < 1e-8 || !Double.isFinite(dirLen)) {
+            return new double[]{0.0, 0.0, 1.0};
+        }
+        dx /= dirLen; dy /= dirLen; dz /= dirLen;
+
         double rad = Math.toRadians(spreadDegrees);
-        // Construct orthonormal basis around dir
+        double clampedR = Math.sqrt(Math.max(0.0, Math.min(1.0, Double.isFinite(unitRandRadius) ? unitRandRadius : 0.0)));
+        double theta = (Double.isFinite(unitRandAngle) ? unitRandAngle : 0.0) * Math.PI * 2.0;
+
         double upX = 0.0, upY = 1.0, upZ = 0.0;
         if (Math.abs(dy) > 0.99) {
             upX = 1.0;
             upY = 0.0;
         }
-        // right = normalize(dir x up)
         double rx = dy * upZ - dz * upY;
         double ry = dz * upX - dx * upZ;
         double rz = dx * upY - dy * upX;
         double rLen = Math.sqrt(rx * rx + ry * ry + rz * rz);
         rx /= rLen; ry /= rLen; rz /= rLen;
 
-        // trueUp = right x dir
         double ux = ry * dz - rz * dy;
         double uy = rz * dx - rx * dz;
         double uz = rx * dy - ry * dx;
 
-        double ox = randX * Math.tan(rad);
-        double oy = randY * Math.tan(rad);
+        double tangent = Math.tan(rad) * clampedR;
+        double ox = Math.cos(theta) * tangent;
+        double oy = Math.sin(theta) * tangent;
 
         double nx = dx + rx * ox + ux * oy;
         double ny = dy + ry * ox + uy * oy;

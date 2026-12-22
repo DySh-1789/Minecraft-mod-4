@@ -1,12 +1,12 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_mana_crystal_block": {
+    "has_mythril_block": {
       "conditions": {
         "items": [
           {
             "items": [
-              "iron_and_wyrm:mana_crystal_block"
+              "iron_and_wyrm:mythril_block"
             ]
           }
         ]
@@ -15,7 +15,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "minecraft:mana_crystal"
+        "recipe": "iron_and_wyrm:mythril_ingot_from_mythril_block"
       },
       "trigger": "minecraft:recipe_unlocked"
     }
@@ -23,12 +23,12 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_mana_crystal_block"
+      "has_mythril_block"
     ]
   ],
   "rewards": {
     "recipes": [
-      "minecraft:mana_crystal"
+      "iron_and_wyrm:mythril_ingot_from_mythril_block"
     ]
   }
 }

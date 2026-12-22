@@ -39,7 +39,7 @@ public final class ModKeybinds {
         ));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (client.player == null) {
+            if (client.player == null || client.currentScreen != null) {
                 return;
             }
             while (OPEN_ENGRAMS.wasPressed()) {

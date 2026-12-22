@@ -12,16 +12,20 @@ import java.util.EnumMap;
 import java.util.Map;
 
 public record SyncReputationPacket(FactionReputationData reputation) implements FabricPacket {
+    private static final int MAX_FACTIONS = FactionId.values().length;
+    private static final int MAX_NAME_LENGTH = 64;
+
     public static final PacketType<SyncReputationPacket> TYPE = PacketType.create(
         new Identifier(IronAndWyrmMod.MOD_ID, "sync_reputation"),
         SyncReputationPacket::read
     );
 
     private static SyncReputationPacket read(PacketByteBuf buf) {
-        int count = buf.readVarInt();
+        int rawCount = buf.readVarInt();
+        int count = Math.max(0, Math.min(MAX_FACTIONS, rawCount));
         Map<FactionId, Integer> map = new EnumMap<>(FactionId.class);
         for (int i = 0; i < count; i++) {
-            FactionId faction = FactionId.fromId(buf.readString());
+            FactionId faction = FactionId.fromId(buf.readString(MAX_NAME_LENGTH));
             int value = buf.readVarInt();
             if (faction != null) {
                 map.put(faction, value);
@@ -35,7 +39,7 @@ public record SyncReputationPacket(FactionReputationData reputation) implements 
         Map<FactionId, Integer> map = reputation.getAllStandings();
         buf.writeVarInt(map.size());
         for (Map.Entry<FactionId, Integer> entry : map.entrySet()) {
-            buf.writeString(entry.getKey().getId());
+            buf.writeString(entry.getKey().getId(), MAX_NAME_LENGTH);
             buf.writeVarInt(entry.getValue());
         }
     }

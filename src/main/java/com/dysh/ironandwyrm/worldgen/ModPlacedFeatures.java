@@ -33,6 +33,7 @@ public final class ModPlacedFeatures {
 
     // Rich biome-specific veins
     public static final RegistryKey<PlacedFeature> SULFUR_ORE_RICH = key("sulfur_ore_rich");
+    public static final RegistryKey<PlacedFeature> SALTPETER_ORE_RICH = key("saltpeter_ore_rich");
     public static final RegistryKey<PlacedFeature> OIL_SHALE_ORE_RICH = key("oil_shale_ore_rich");
     public static final RegistryKey<PlacedFeature> TUNGSTEN_ORE_RICH = key("tungsten_ore_rich");
     public static final RegistryKey<PlacedFeature> MYTHRIL_ORE_RICH = key("mythril_ore_rich");
@@ -72,6 +73,8 @@ public final class ModPlacedFeatures {
         // Extra-rich biome veins
         register(ctx, SULFUR_ORE_RICH, configured.getOrThrow(ModConfiguredFeatures.SULFUR_ORE_KEY),
             oreModifiers(16, HeightRangePlacementModifier.trapezoid(YOffset.fixed(-32), YOffset.fixed(128))));
+        register(ctx, SALTPETER_ORE_RICH, configured.getOrThrow(ModConfiguredFeatures.SALTPETER_ORE_KEY),
+            oreModifiers(14, HeightRangePlacementModifier.trapezoid(YOffset.fixed(-16), YOffset.fixed(108))));
         register(ctx, OIL_SHALE_ORE_RICH, configured.getOrThrow(ModConfiguredFeatures.OIL_SHALE_ORE_KEY),
             oreModifiers(12, HeightRangePlacementModifier.trapezoid(YOffset.fixed(-56), YOffset.fixed(56))));
         register(ctx, TUNGSTEN_ORE_RICH, configured.getOrThrow(ModConfiguredFeatures.TUNGSTEN_ORE_KEY),

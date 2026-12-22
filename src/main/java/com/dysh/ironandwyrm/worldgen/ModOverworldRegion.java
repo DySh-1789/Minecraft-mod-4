@@ -32,7 +32,7 @@ public class ModOverworldRegion extends Region {
             .humidity(ParameterUtils.Humidity.WET, ParameterUtils.Humidity.HUMID)
             .continentalness(ParameterUtils.Continentalness.INLAND)
             .erosion(ParameterUtils.Erosion.EROSION_2, ParameterUtils.Erosion.EROSION_3)
-            .depth(ParameterUtils.Depth.SURFACE, ParameterUtils.Depth.FLOOR)
+            .depth(ParameterUtils.Depth.SURFACE)
             .weirdness(ParameterUtils.Weirdness.MID_SLICE_NORMAL_ASCENDING, ParameterUtils.Weirdness.MID_SLICE_NORMAL_DESCENDING)
             .build()
             .forEach(point -> builder.add(point, ModBiomes.ELVEN_SILVERWOOD));
@@ -43,7 +43,7 @@ public class ModOverworldRegion extends Region {
             .humidity(ParameterUtils.Humidity.ARID, ParameterUtils.Humidity.DRY)
             .continentalness(ParameterUtils.Continentalness.INLAND)
             .erosion(ParameterUtils.Erosion.EROSION_2, ParameterUtils.Erosion.EROSION_3)
-            .depth(ParameterUtils.Depth.SURFACE, ParameterUtils.Depth.FLOOR)
+            .depth(ParameterUtils.Depth.SURFACE)
             .weirdness(ParameterUtils.Weirdness.LOW_SLICE_NORMAL_DESCENDING, ParameterUtils.Weirdness.LOW_SLICE_VARIANT_ASCENDING)
             .build()
             .forEach(point -> builder.add(point, ModBiomes.ORCISH_BADLANDS));
@@ -54,7 +54,7 @@ public class ModOverworldRegion extends Region {
             .humidity(ParameterUtils.Humidity.ARID, ParameterUtils.Humidity.DRY, ParameterUtils.Humidity.NEUTRAL)
             .continentalness(ParameterUtils.Continentalness.MID_INLAND, ParameterUtils.Continentalness.FAR_INLAND)
             .erosion(ParameterUtils.Erosion.EROSION_0, ParameterUtils.Erosion.EROSION_1)
-            .depth(ParameterUtils.Depth.SURFACE, ParameterUtils.Depth.FLOOR)
+            .depth(ParameterUtils.Depth.SURFACE)
             .weirdness(ParameterUtils.Weirdness.PEAK_NORMAL, ParameterUtils.Weirdness.PEAK_VARIANT, ParameterUtils.Weirdness.HIGH_SLICE_NORMAL_ASCENDING)
             .build()
             .forEach(point -> builder.add(point, ModBiomes.DRAGON_PEAKS));
@@ -65,7 +65,7 @@ public class ModOverworldRegion extends Region {
             .humidity(ParameterUtils.Humidity.NEUTRAL, ParameterUtils.Humidity.WET)
             .continentalness(ParameterUtils.Continentalness.INLAND)
             .erosion(ParameterUtils.Erosion.EROSION_0, ParameterUtils.Erosion.EROSION_1, ParameterUtils.Erosion.EROSION_2)
-            .depth(ParameterUtils.Depth.SURFACE, ParameterUtils.Depth.FLOOR)
+            .depth(ParameterUtils.Depth.SURFACE)
             .weirdness(ParameterUtils.Weirdness.MID_SLICE_NORMAL_ASCENDING, ParameterUtils.Weirdness.HIGH_SLICE_VARIANT_ASCENDING)
             .build()
             .forEach(point -> builder.add(point, ModBiomes.FROSTWYRM_TUNDRA));
@@ -76,7 +76,7 @@ public class ModOverworldRegion extends Region {
             .humidity(ParameterUtils.Humidity.NEUTRAL, ParameterUtils.Humidity.DRY)
             .continentalness(ParameterUtils.Continentalness.MID_INLAND, ParameterUtils.Continentalness.FAR_INLAND)
             .erosion(ParameterUtils.Erosion.EROSION_1, ParameterUtils.Erosion.EROSION_2)
-            .depth(ParameterUtils.Depth.SURFACE, ParameterUtils.Depth.FLOOR)
+            .depth(ParameterUtils.Depth.SURFACE)
             .weirdness(ParameterUtils.Weirdness.HIGH_SLICE_NORMAL_DESCENDING, ParameterUtils.Weirdness.HIGH_SLICE_VARIANT_DESCENDING)
             .build()
             .forEach(point -> builder.add(point, ModBiomes.ARCANE_HIGHLANDS));
@@ -87,7 +87,7 @@ public class ModOverworldRegion extends Region {
             .humidity(ParameterUtils.Humidity.NEUTRAL, ParameterUtils.Humidity.DRY)
             .continentalness(ParameterUtils.Continentalness.NEAR_INLAND, ParameterUtils.Continentalness.MID_INLAND)
             .erosion(ParameterUtils.Erosion.EROSION_3, ParameterUtils.Erosion.EROSION_4)
-            .depth(ParameterUtils.Depth.SURFACE, ParameterUtils.Depth.FLOOR)
+            .depth(ParameterUtils.Depth.SURFACE)
             .weirdness(ParameterUtils.Weirdness.MID_SLICE_NORMAL_ASCENDING, ParameterUtils.Weirdness.MID_SLICE_VARIANT_ASCENDING)
             .build()
             .forEach(point -> builder.add(point, ModBiomes.FRONTIER_PLAINS));

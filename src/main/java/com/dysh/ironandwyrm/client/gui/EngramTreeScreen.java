@@ -25,10 +25,12 @@ import java.util.List;
 
 @Environment(EnvType.CLIENT)
 public class EngramTreeScreen extends Screen {
-    private static final int PANEL_W = 310;
-    private static final int PANEL_H = 220;
+    private static final int PANEL_W = 320;
+    private static final int PANEL_H = 228;
+    private static final int VISIBLE_ROWS = 6;
 
     private int selectedTier = 1;
+    private int scrollOffset = 0;
     private Identifier selectedEngramId = null;
     private ButtonWidget unlockButton;
 
@@ -49,10 +51,11 @@ public class EngramTreeScreen extends Screen {
                 Text.translatable("screen.iron_and_wyrm.tier_tab", t),
                 btn -> {
                     this.selectedTier = t;
+                    this.scrollOffset = 0;
                     List<EngramDefinition> defs = EngramRegistry.getByTier(t);
                     this.selectedEngramId = defs.isEmpty() ? null : defs.get(0).id();
                 }
-            ).dimensions(left + 8 + (tier - 1) * 74, top + 24, 70, 18).build());
+            ).dimensions(left + 8 + (tier - 1) * 77, top + 24, 73, 18).build());
         }
 
         List<EngramDefinition> initial = EngramRegistry.getByTier(selectedTier);
@@ -67,7 +70,18 @@ public class EngramTreeScreen extends Screen {
                     ClientPlayNetworking.send(new UnlockEngramPacket(selectedEngramId));
                 }
             }
-        ).dimensions(left + 178, top + PANEL_H - 28, 122, 20).build());
+        ).dimensions(left + 182, top + PANEL_H - 42, 130, 18).build());
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        List<EngramDefinition> tierEngrams = EngramRegistry.getByTier(selectedTier);
+        int maxScroll = Math.max(0, tierEngrams.size() - VISIBLE_ROWS);
+        if (maxScroll > 0) {
+            scrollOffset = Math.max(0, Math.min(maxScroll, scrollOffset - (int) Math.signum(verticalAmount)));
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
 
     @Override
@@ -81,13 +95,14 @@ public class EngramTreeScreen extends Screen {
 
         int listX = left + 8;
         int listY = top + 48;
-        for (int i = 0; i < tierEngrams.size(); i++) {
-            int rowY = listY + i * 22;
-            if (rowY + 20 > top + PANEL_H - 34) {
+        for (int row = 0; row < VISIBLE_ROWS; row++) {
+            int idx = scrollOffset + row;
+            if (idx >= tierEngrams.size()) {
                 break;
             }
+            int rowY = listY + row * 22;
             if (mouseX >= listX && mouseX <= listX + 162 && mouseY >= rowY && mouseY <= rowY + 20) {
-                this.selectedEngramId = tierEngrams.get(i).id();
+                this.selectedEngramId = tierEngrams.get(idx).id();
                 return true;
             }
         }
@@ -97,7 +112,13 @@ public class EngramTreeScreen extends Screen {
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         this.renderBackground(context, mouseX, mouseY, delta);
+        this.drawPanel(context);
+        this.updateUnlockButtonState();
+        // Draw child ButtonWidgets on top of the panel!
+        super.render(context, mouseX, mouseY, delta);
+    }
 
+    private void drawPanel(DrawContext context) {
         int left = (this.width - PANEL_W) / 2;
         int top = (this.height - PANEL_H) / 2;
         PlayerProgressData progress = ClientPlayerDataCache.getProgress();
@@ -124,16 +145,17 @@ public class EngramTreeScreen extends Screen {
             0xFF9EE4FF
         );
 
-        // Left list: engrams in selected tier
+        // Left scrollable list: engrams in selected tier
         List<EngramDefinition> tierEngrams = EngramRegistry.getByTier(selectedTier);
         int listX = left + 8;
         int listY = top + 48;
-        for (int i = 0; i < tierEngrams.size(); i++) {
-            EngramDefinition def = tierEngrams.get(i);
-            int rowY = listY + i * 22;
-            if (rowY + 20 > top + PANEL_H - 34) {
+        for (int row = 0; row < VISIBLE_ROWS; row++) {
+            int i = scrollOffset + row;
+            if (i >= tierEngrams.size()) {
                 break;
             }
+            EngramDefinition def = tierEngrams.get(i);
+            int rowY = listY + row * 22;
             boolean selected = def.id().equals(selectedEngramId);
             boolean unlocked = progress.hasEngram(def.id());
             ProgressManager.UnlockResult status = ProgressManager.evaluateUnlock(progress, def);
@@ -146,26 +168,36 @@ public class EngramTreeScreen extends Screen {
             Item icon = Registries.ITEM.get(def.iconItem());
             context.drawItem(new ItemStack(icon), listX + 2, rowY + 2);
 
-            String label = Text.translatable(def.getTranslationKey()).getString();
-            if (this.textRenderer.getWidth(label) > 122) {
-                label = this.textRenderer.trimToWidth(label, 118) + "...";
-            }
+            String label = this.textRenderer.trimToWidth(Text.translatable(def.getTranslationKey()).getString(), 134);
             int nameColor = unlocked ? 0xFF7CE899 : 0xFFE6E9F0;
             context.drawTextWithShadow(this.textRenderer, label, listX + 22, rowY + 6, nameColor);
         }
 
+        // Scroll indicator
+        if (tierEngrams.size() > VISIBLE_ROWS) {
+            int trackX = listX + 165;
+            int trackY = listY;
+            int trackH = VISIBLE_ROWS * 22 - 2;
+            context.fill(trackX, trackY, trackX + 3, trackY + trackH, 0xFF141820);
+            int thumbH = Math.max(16, trackH * VISIBLE_ROWS / tierEngrams.size());
+            int maxScroll = tierEngrams.size() - VISIBLE_ROWS;
+            int thumbY = trackY + (trackH - thumbH) * scrollOffset / maxScroll;
+            context.fill(trackX, thumbY, trackX + 3, thumbY + thumbH, 0xFF7C94BA);
+        }
+
         // Right details panel
-        int detailX = left + 178;
+        int detailX = left + 182;
         int detailY = top + 48;
-        int detailW = 122;
-        int detailH = PANEL_H - 82;
+        int detailW = 130;
+        int detailH = PANEL_H - 96;
         context.fill(detailX, detailY, detailX + detailW, detailY + detailH, 0xFF1E232D);
         context.drawBorder(detailX, detailY, detailW, detailH, 0xFF3E4554);
 
         EngramDefinition selectedDef = selectedEngramId != null ? EngramRegistry.get(selectedEngramId).orElse(null) : null;
         if (selectedDef != null) {
             int y = detailY + 6;
-            context.drawTextWithShadow(this.textRenderer, Text.translatable(selectedDef.getTranslationKey()), detailX + 6, y, 0xFFFFD873);
+            String titleStr = this.textRenderer.trimToWidth(Text.translatable(selectedDef.getTranslationKey()).getString(), detailW - 12);
+            context.drawTextWithShadow(this.textRenderer, titleStr, detailX + 6, y, 0xFFFFD873);
             y += 13;
             context.drawTextWithShadow(
                 this.textRenderer,
@@ -189,16 +221,37 @@ public class EngramTreeScreen extends Screen {
                 context.drawTextWithShadow(this.textRenderer, Text.translatable("screen.iron_and_wyrm.prereqs"), detailX + 6, y, 0xFFB5BECC);
                 y += 10;
                 for (Identifier pre : selectedDef.prerequisites()) {
+                    if (y + 10 > detailY + detailH - 4) break;
                     boolean met = progress.hasEngram(pre);
                     String preName = EngramRegistry.get(pre)
                         .map(d -> Text.translatable(d.getTranslationKey()).getString())
                         .orElse(pre.getPath());
-                    preName = this.textRenderer.trimToWidth(preName, detailW - 14);
+                    preName = this.textRenderer.trimToWidth(preName, detailW - 16);
                     context.drawTextWithShadow(this.textRenderer, "- " + preName, detailX + 6, y, met ? 0xFF7CE899 : 0xFFE06C6C);
                     y += 10;
                 }
             }
+        }
 
+        // Bottom faction reputation strip (separated below Unlock button to prevent overlap)
+        int repY = top + PANEL_H - 16;
+        int repX = left + 10;
+        for (FactionId faction : FactionId.values()) {
+            int val = rep.getReputation(faction);
+            FactionRank rank = rep.getRank(faction);
+            String chunk = Text.translatable(faction.getTranslationKey()).getString() + ": " + val;
+            context.drawTextWithShadow(this.textRenderer, chunk, repX, repY, rank.getColor());
+            repX += this.textRenderer.getWidth(chunk) + 12;
+        }
+    }
+
+    private void updateUnlockButtonState() {
+        if (this.unlockButton == null) {
+            return;
+        }
+        PlayerProgressData progress = ClientPlayerDataCache.getProgress();
+        EngramDefinition selectedDef = selectedEngramId != null ? EngramRegistry.get(selectedEngramId).orElse(null) : null;
+        if (selectedDef != null) {
             ProgressManager.UnlockResult eval = ProgressManager.evaluateUnlock(progress, selectedDef);
             this.unlockButton.active = eval == ProgressManager.UnlockResult.SUCCESS;
             this.unlockButton.setMessage(switch (eval) {
@@ -208,17 +261,6 @@ public class EngramTreeScreen extends Screen {
             });
         } else {
             this.unlockButton.active = false;
-        }
-
-        // Bottom faction reputation strip
-        int repY = top + PANEL_H - 22;
-        int repX = left + 10;
-        for (FactionId faction : FactionId.values()) {
-            int val = rep.getReputation(faction);
-            FactionRank rank = rep.getRank(faction);
-            String chunk = Text.translatable(faction.getTranslationKey()).getString() + ": " + val;
-            context.drawTextWithShadow(this.textRenderer, chunk, repX, repY, rank.getColor());
-            repX += this.textRenderer.getWidth(chunk) + 10;
         }
     }
 

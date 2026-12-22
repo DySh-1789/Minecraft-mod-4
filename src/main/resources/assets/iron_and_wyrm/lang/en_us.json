@@ -159,5 +159,8 @@
   "biome.iron_and_wyrm.dragon_peaks": "Dragon Peaks",
   "biome.iron_and_wyrm.frostwyrm_tundra": "Frostwyrm Tundra",
   "biome.iron_and_wyrm.arcane_highlands": "Arcane Highlands",
-  "biome.iron_and_wyrm.frontier_plains": "Royal Frontier Plains"
+  "biome.iron_and_wyrm.frontier_plains": "Royal Frontier Plains",
+  "entity.iron_and_wyrm.rocket": "Rocket",
+  "entity.iron_and_wyrm.plasma_bolt": "Plasma Bolt",
+  "entity.iron_and_wyrm.dynamite": "Dynamite"
 }

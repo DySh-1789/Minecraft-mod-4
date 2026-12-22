@@ -43,8 +43,11 @@ public class CraftingStationScreen extends HandledScreen<CraftingStationScreenHa
     protected void init() {
         super.init();
         this.recipes = StationRecipeManager.getForStation(this.handler.getStationType());
-        this.selectedIndex = 0;
-        this.scrollOffset = 0;
+        if (this.selectedIndex >= this.recipes.size()) {
+            this.selectedIndex = 0;
+        }
+        int maxScroll = Math.max(0, this.recipes.size() - VISIBLE_ROWS);
+        this.scrollOffset = Math.max(0, Math.min(maxScroll, this.scrollOffset));
 
         this.craftButton = this.addDrawableChild(ButtonWidget.builder(
             Text.translatable("screen.iron_and_wyrm.craft"),
@@ -154,7 +157,7 @@ public class CraftingStationScreen extends HandledScreen<CraftingStationScreenHa
             int ingY = top + 42;
             for (StationRecipe.IngredientEntry entry : recipe.ingredients()) {
                 Item item = Registries.ITEM.get(entry.itemId());
-                int owned = CraftingStationBlockEntity.countItem(this.client.player.getInventory(), item);
+                int owned = CraftingStationBlockEntity.countMainItem(this.client.player.getInventory(), item);
                 boolean enough = owned >= entry.count();
                 if (!enough) {
                     hasAllIngredients = false;

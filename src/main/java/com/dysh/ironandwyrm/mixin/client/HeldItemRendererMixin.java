@@ -7,6 +7,7 @@ import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.item.HeldItemRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.Arm;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.RotationAxis;
 import org.spongepowered.asm.mixin.Mixin;
@@ -23,7 +24,7 @@ public abstract class HeldItemRendererMixin {
         VertexConsumerProvider vertexConsumers, int light, CallbackInfo ci
     ) {
         if (hand == Hand.MAIN_HAND && item.getItem() instanceof AbstractFirearmItem firearm) {
-            if (firearm.getProperties().hasSniperScope() && FirearmClientState.adsProgress > 0.72f) {
+            if (firearm.getProperties().hasSniperScope() && FirearmClientState.getAdsProgress(tickDelta) > 0.72f) {
                 ci.cancel();
             }
         }
@@ -41,11 +42,11 @@ public abstract class HeldItemRendererMixin {
         if (hand != Hand.MAIN_HAND || !(item.getItem() instanceof AbstractFirearmItem)) {
             return;
         }
-        float ads = FirearmClientState.adsProgress;
-        float kick = FirearmClientState.recoilKick;
+        float ads = FirearmClientState.getAdsProgress(tickDelta);
+        float kick = FirearmClientState.getRecoilKick(tickDelta);
+        float armSign = player.getMainArm() == Arm.RIGHT ? 1.0f : -1.0f;
         if (ads > 0.001f) {
-            // Pull gun smoothly toward screen center for iron-sight aiming
-            matrices.translate(-0.24f * ads, 0.08f * ads, 0.14f * ads);
+            matrices.translate(-0.24f * armSign * ads, 0.08f * ads, 0.14f * ads);
         }
         if (kick > 0.001f) {
             matrices.translate(0.0f, 0.025f * kick, 0.11f * kick);

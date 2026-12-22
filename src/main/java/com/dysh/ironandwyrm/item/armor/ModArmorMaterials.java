@@ -8,27 +8,38 @@ import net.minecraft.recipe.Ingredient;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
 
-public enum ModArmorMaterials implements ArmorMaterial {
-    TACTICAL_KEVLAR("tactical_kevlar", 28, new int[]{3, 6, 8, 3}, 12,
-        SoundEvents.ITEM_ARMOR_EQUIP_IRON, 2.0f, 0.05f),
-    ARCANE_EXO("arcane_exo", 42, new int[]{4, 8, 10, 4}, 18,
-        SoundEvents.ITEM_ARMOR_EQUIP_NETHERITE, 4.0f, 0.15f);
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.function.Supplier;
 
-    private static final int[] BASE_DURABILITY = new int[]{13, 15, 16, 11};
+public enum ModArmorMaterials implements ArmorMaterial {
+    TACTICAL_KEVLAR("tactical_kevlar", 28,
+        Map.of(ArmorItem.Type.HELMET, 3, ArmorItem.Type.CHESTPLATE, 8, ArmorItem.Type.LEGGINGS, 6, ArmorItem.Type.BOOTS, 3),
+        12, () -> SoundEvents.ITEM_ARMOR_EQUIP_IRON, 2.0f, 0.05f),
+    ARCANE_EXO("arcane_exo", 42,
+        Map.of(ArmorItem.Type.HELMET, 4, ArmorItem.Type.CHESTPLATE, 10, ArmorItem.Type.LEGGINGS, 8, ArmorItem.Type.BOOTS, 4),
+        18, () -> SoundEvents.ITEM_ARMOR_EQUIP_NETHERITE, 4.0f, 0.15f);
+
+    private static final EnumMap<ArmorItem.Type, Integer> BASE_DURABILITY = new EnumMap<>(Map.of(
+        ArmorItem.Type.HELMET, 11,
+        ArmorItem.Type.CHESTPLATE, 16,
+        ArmorItem.Type.LEGGINGS, 15,
+        ArmorItem.Type.BOOTS, 13
+    ));
 
     private final String name;
     private final int durabilityMultiplier;
-    private final int[] protectionAmounts;
+    private final EnumMap<ArmorItem.Type, Integer> protectionAmounts;
     private final int enchantability;
-    private final SoundEvent equipSound;
+    private final Supplier<SoundEvent> equipSound;
     private final float toughness;
     private final float knockbackResistance;
 
-    ModArmorMaterials(String name, int durabilityMultiplier, int[] protectionAmounts, int enchantability,
-                      SoundEvent equipSound, float toughness, float knockbackResistance) {
+    ModArmorMaterials(String name, int durabilityMultiplier, Map<ArmorItem.Type, Integer> protectionAmounts,
+                      int enchantability, Supplier<SoundEvent> equipSound, float toughness, float knockbackResistance) {
         this.name = name;
         this.durabilityMultiplier = durabilityMultiplier;
-        this.protectionAmounts = protectionAmounts;
+        this.protectionAmounts = new EnumMap<>(protectionAmounts);
         this.enchantability = enchantability;
         this.equipSound = equipSound;
         this.toughness = toughness;
@@ -37,12 +48,12 @@ public enum ModArmorMaterials implements ArmorMaterial {
 
     @Override
     public int getDurability(ArmorItem.Type type) {
-        return BASE_DURABILITY[type.ordinal()] * durabilityMultiplier;
+        return BASE_DURABILITY.get(type) * durabilityMultiplier;
     }
 
     @Override
     public int getProtection(ArmorItem.Type type) {
-        return protectionAmounts[type.ordinal()];
+        return protectionAmounts.get(type);
     }
 
     @Override
@@ -52,7 +63,7 @@ public enum ModArmorMaterials implements ArmorMaterial {
 
     @Override
     public SoundEvent getEquipSound() {
-        return equipSound;
+        return equipSound.get();
     }
 
     @Override

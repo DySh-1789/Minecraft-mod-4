@@ -5,8 +5,8 @@ import com.dysh.ironandwyrm.block.entity.AutoTurretBlockEntity;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.MathHelper;
 import software.bernie.geckolib.core.animation.AnimationState;
-import software.bernie.geckolib.core.object.DataTicket;
 import software.bernie.geckolib.model.DefaultedBlockGeoModel;
 import software.bernie.geckolib.renderer.GeoBlockRenderer;
 
@@ -17,8 +17,9 @@ public class AutoTurretGeoRenderer extends GeoBlockRenderer<AutoTurretBlockEntit
             @Override
             public void setCustomAnimations(AutoTurretBlockEntity animatable, long instanceId, AnimationState<AutoTurretBlockEntity> animationState) {
                 super.setCustomAnimations(animatable, instanceId, animationState);
+                float yaw = MathHelper.lerpAngleDegrees(animationState.getPartialTick(), animatable.getPrevTargetYaw(), animatable.getTargetYaw());
                 this.getBone("head").ifPresent(head ->
-                    head.setRotY((float) Math.toRadians(-animatable.getTargetYaw()))
+                    head.setRotY((float) Math.toRadians(-yaw))
                 );
             }
         });

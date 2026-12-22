@@ -1,6 +1,5 @@
 package com.dysh.ironandwyrm.weapon;
 
-import com.dysh.ironandwyrm.client.render.FirearmGeoRenderer;
 import com.dysh.ironandwyrm.entity.projectile.PlasmaBoltEntity;
 import com.dysh.ironandwyrm.entity.projectile.RocketEntity;
 import com.dysh.ironandwyrm.network.packet.WeaponFiredPacket;
@@ -9,7 +8,6 @@ import com.dysh.ironandwyrm.weapon.ballistics.HitscanBallistics;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.item.TooltipContext;
-import net.minecraft.client.render.item.BuiltinModelItemRenderer;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerInventory;
@@ -25,13 +23,14 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animatable.GeoItem;
 import software.bernie.geckolib.animatable.SingletonGeoAnimatable;
-import software.bernie.geckolib.animatable.client.RenderProvider;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
 import software.bernie.geckolib.core.animation.AnimationController;
@@ -40,6 +39,10 @@ import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -53,6 +56,12 @@ public class AbstractFirearmItem extends Item implements GeoItem {
     private static final RawAnimation FIRE_ANIM = RawAnimation.begin().thenPlay("fire");
     private static final RawAnimation RELOAD_ANIM = RawAnimation.begin().thenPlay("reload");
 
+    // Server-side per-player cooldown map so hot-swapping two guns cannot bypass fire rate
+    private static final Map<UUID, Long> PLAYER_LAST_SHOT = new ConcurrentHashMap<>();
+
+    // Decoupled client renderer hook (registered only in IronAndWyrmClient, zero client imports here!)
+    private static BiConsumer<String, Consumer<Object>> clientRendererFactory = (group, consumer) -> {};
+
     private final FirearmProperties properties;
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final Supplier<Object> renderProvider = GeoItem.makeRenderer(this);
@@ -61,6 +70,14 @@ public class AbstractFirearmItem extends Item implements GeoItem {
         super(settings.maxCount(1));
         this.properties = properties;
         SingletonGeoAnimatable.registerSyncedAnimatable(this);
+    }
+
+    public static void setClientRendererFactory(BiConsumer<String, Consumer<Object>> factory) {
+        clientRendererFactory = factory;
+    }
+
+    public static void clearPlayerCooldown(UUID playerId) {
+        PLAYER_LAST_SHOT.remove(playerId);
     }
 
     public FirearmProperties getProperties() {
@@ -104,11 +121,15 @@ public class AbstractFirearmItem extends Item implements GeoItem {
     public static int countReserveAmmo(PlayerInventory inv, AmmoType ammoType) {
         Item target = Registries.ITEM.get(ammoType.getItemId());
         int total = 0;
-        for (int i = 0; i < inv.size(); i++) {
-            ItemStack s = inv.getStack(i);
+        for (int i = 0; i < inv.main.size(); i++) {
+            ItemStack s = inv.main.get(i);
             if (!s.isEmpty() && s.isOf(target)) {
                 total += s.getCount();
             }
+        }
+        ItemStack offhand = inv.offHand.get(0);
+        if (!offhand.isEmpty() && offhand.isOf(target)) {
+            total += offhand.getCount();
         }
         return total;
     }
@@ -116,11 +137,19 @@ public class AbstractFirearmItem extends Item implements GeoItem {
     private static int consumeReserveAmmo(PlayerInventory inv, AmmoType ammoType, int needed) {
         Item target = Registries.ITEM.get(ammoType.getItemId());
         int taken = 0;
-        for (int i = 0; i < inv.size() && taken < needed; i++) {
-            ItemStack s = inv.getStack(i);
+        for (int i = 0; i < inv.main.size() && taken < needed; i++) {
+            ItemStack s = inv.main.get(i);
             if (!s.isEmpty() && s.isOf(target)) {
                 int take = Math.min(needed - taken, s.getCount());
                 s.decrement(take);
+                taken += take;
+            }
+        }
+        if (taken < needed) {
+            ItemStack offhand = inv.offHand.get(0);
+            if (!offhand.isEmpty() && offhand.isOf(target)) {
+                int take = Math.min(needed - taken, offhand.getCount());
+                offhand.decrement(take);
                 taken += take;
             }
         }
@@ -171,8 +200,12 @@ public class AbstractFirearmItem extends Item implements GeoItem {
             return;
         }
         long now = world.getTime();
-        long last = stack.getOrCreateNbt().getLong(NBT_LAST_SHOT_TIME);
-        if (now - last < properties.fireRateTicks()) {
+        long lastStack = stack.getOrCreateNbt().getLong(NBT_LAST_SHOT_TIME);
+        if (now >= lastStack && now - lastStack < properties.fireRateTicks()) {
+            return;
+        }
+        long lastPlayer = PLAYER_LAST_SHOT.getOrDefault(player.getUuid(), Long.MIN_VALUE);
+        if (lastPlayer != Long.MIN_VALUE && now >= lastPlayer && now - lastPlayer < Math.min(properties.fireRateTicks(), 8)) {
             return;
         }
 
@@ -185,13 +218,17 @@ public class AbstractFirearmItem extends Item implements GeoItem {
         }
 
         stack.getOrCreateNbt().putLong(NBT_LAST_SHOT_TIME, now);
+        PLAYER_LAST_SHOT.put(player.getUuid(), now);
         if (!player.getAbilities().creativeMode) {
             setAmmo(stack, ammo - 1, properties);
         }
 
         Vec3d eyePos = player.getEyePos();
         Vec3d look = player.getRotationVec(1.0f).normalize();
-        Vec3d muzzle = eyePos.add(look.multiply(0.75)).subtract(0, 0.1, 0);
+        Vec3d desiredMuzzle = eyePos.add(look.multiply(0.75)).subtract(0, 0.1, 0);
+        // Prevent muzzle clipping through 1-block-thick walls
+        BlockHitResult wallCheck = HitscanBallistics.raycastBlocks(world, eyePos, desiredMuzzle, player);
+        Vec3d muzzle = wallCheck.getType() == HitResult.Type.BLOCK ? eyePos : desiredMuzzle;
 
         boolean anyHit = false;
         boolean anyCrit = false;
@@ -199,13 +236,13 @@ public class AbstractFirearmItem extends Item implements GeoItem {
         switch (properties.ballisticsType()) {
             case HITSCAN -> {
                 float spread = aiming ? properties.adsSpreadDegrees() : properties.hipSpreadDegrees();
-                float totalPen = Math.min(1.0f, properties.armorPenetration() + properties.ammoType().getArmorPenBonus());
+                float totalPen = properties.armorPenetration();
                 for (int p = 0; p < properties.pellets(); p++) {
                     double[] spreadDir = BallisticsMath.applySpread(
                         look.x, look.y, look.z,
                         spread,
-                        (world.random.nextDouble() * 2.0 - 1.0),
-                        (world.random.nextDouble() * 2.0 - 1.0)
+                        world.random.nextDouble(),
+                        world.random.nextDouble()
                     );
                     HitscanBallistics.ShotResult res = HitscanBallistics.fire(world, new HitscanBallistics.ShotRequest(
                         muzzle,
@@ -327,26 +364,15 @@ public class AbstractFirearmItem extends Item implements GeoItem {
             : String.format("%.1f", properties.damage());
         tooltip.add(Text.translatable("tooltip.iron_and_wyrm.damage", dmgStr).formatted(Formatting.GRAY));
         tooltip.add(Text.translatable("tooltip.iron_and_wyrm.armor_pen",
-            Math.round(Math.min(1.0f, properties.armorPenetration() + properties.ammoType().getArmorPenBonus()) * 100))
+            Math.round(properties.armorPenetration() * 100))
             .formatted(Formatting.GRAY));
         tooltip.add(Text.translatable("tooltip.iron_and_wyrm.mode",
             Text.translatable(getFireMode(stack, properties).getTranslationKey())).formatted(Formatting.YELLOW));
     }
 
-    // === GeckoLib 4.4.4 ===
     @Override
     public void createRenderer(Consumer<Object> consumer) {
-        consumer.accept(new RenderProvider() {
-            private FirearmGeoRenderer renderer;
-
-            @Override
-            public BuiltinModelItemRenderer getCustomRenderer() {
-                if (this.renderer == null) {
-                    this.renderer = new FirearmGeoRenderer(properties.modelGroup());
-                }
-                return this.renderer;
-            }
-        });
+        clientRendererFactory.accept(properties.modelGroup(), consumer);
     }
 
     @Override

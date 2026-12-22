@@ -15,18 +15,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class GameRendererMixin {
     @Inject(method = "getFov", at = @At("RETURN"), cancellable = true)
     private void ironAndWyrm$applyAdsZoom(Camera camera, float tickDelta, boolean changingFov, CallbackInfoReturnable<Double> cir) {
-        if (!changingFov || FirearmClientState.adsProgress <= 0.001f) {
+        float ads = FirearmClientState.getAdsProgress(tickDelta);
+        if (!changingFov || ads <= 0.001f) {
             return;
         }
         MinecraftClient client = MinecraftClient.getInstance();
-        if (client.player == null) {
+        if (client.player == null || !client.options.getPerspective().isFirstPerson()) {
             return;
         }
         ItemStack stack = client.player.getMainHandStack();
         if (stack.getItem() instanceof AbstractFirearmItem firearm) {
             double baseFov = cir.getReturnValue();
             float targetMult = firearm.getProperties().adsFovMultiplier();
-            double zoomMult = 1.0 - (1.0 - targetMult) * FirearmClientState.adsProgress;
+            double zoomMult = 1.0 - (1.0 - targetMult) * ads;
             cir.setReturnValue(baseFov * zoomMult);
         }
     }

@@ -1,8 +1,10 @@
 package com.dysh.ironandwyrm.item.armor;
 
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.client.item.TooltipContext;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
@@ -10,6 +12,7 @@ import net.minecraft.item.ArmorItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.particle.ParticleTypes;
+import net.minecraft.registry.tag.DamageTypeTags;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
@@ -21,24 +24,81 @@ import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Tier 4 Arcane Exo Armor (ARK Tek Suit counterpart).
- * Full set provides a rechargeable energy shield (on chestplate NBT), dash boost (G),
- * and an EMP disable hook for Stage 4's Storm Dragon.
+ * - Full set grants a rechargeable Energy Shield that genuinely absorbs incoming damage!
+ * - Server-side per-UUID dash cooldown prevents chestplate-swapping bypass.
+ * - EMP disable hook ready for Stage 4 Storm Dragon.
  */
 public class ArcaneExoArmorItem extends ArmorItem {
     public static final String NBT_SHIELD = "ExoShield";
     public static final String NBT_EMP_TICKS = "EmpDisabledTicks";
-    public static final String NBT_DASH_COOLDOWN = "DashCooldown";
     public static final float MAX_SHIELD = 40.0f;
+
+    private static final EquipmentSlot[] ARMOR_SLOTS = {
+        EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
+    };
+    private static final Map<UUID, Long> DASH_LAST_TICK = new ConcurrentHashMap<>();
+    private static final long DASH_COOLDOWN_TICKS = 36L;
 
     public ArcaneExoArmorItem(Type type, Settings settings) {
         super(ModArmorMaterials.ARCANE_EXO, type, settings);
     }
 
+    public static void registerEvents() {
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
+            if (!(entity instanceof ServerPlayerEntity player) || amount <= 0.0f) {
+                return true;
+            }
+            if (source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+                return true;
+            }
+            if (!hasFullSet(player)) {
+                return true;
+            }
+            ItemStack chest = player.getEquippedStack(EquipmentSlot.CHEST);
+            if (getEmpTicks(chest) > 0) {
+                return true;
+            }
+            float shield = getShield(chest);
+            if (shield <= 0.0f) {
+                return true;
+            }
+            float absorbed = Math.min(shield, amount);
+            setShield(chest, shield - absorbed);
+            if (player.getWorld() instanceof ServerWorld sw) {
+                sw.spawnParticles(ParticleTypes.ELECTRIC_SPARK, player.getX(), player.getY() + 1.0, player.getZ(), 6, 0.3, 0.4, 0.3, 0.08);
+            }
+            // If shield absorbed the entire hit, cancel vanilla damage
+            if (absorbed >= amount - 0.001f) {
+                player.getWorld().playSound(null, player.getBlockPos(), SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,
+                    SoundCategory.PLAYERS, 0.6f, 1.6f);
+                return false;
+            }
+            // Partial absorption: apply remainder directly through bypass-armor? No — prevent recursion by returning true only for unabsorbed portion isn't possible in ALLOW_DAMAGE directly without recursion flag, so cancel and re-apply remainder cleanly!
+            float remainder = amount - absorbed;
+            setShield(chest, 0.0f);
+            applyUnshieldedRemainder(player, source, remainder);
+            return false;
+        });
+    }
+
+    private static void applyUnshieldedRemainder(ServerPlayerEntity player, DamageSource source, float remainder) {
+        if (remainder > 0.0f) {
+            player.damage(source, remainder);
+        }
+    }
+
+    public static void clearPlayerCooldown(UUID playerId) {
+        DASH_LAST_TICK.remove(playerId);
+    }
+
     public static boolean hasFullSet(PlayerEntity player) {
-        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+        for (EquipmentSlot slot : ARMOR_SLOTS) {
             if (!(player.getEquippedStack(slot).getItem() instanceof ArcaneExoArmorItem)) {
                 return false;
             }
@@ -79,8 +139,9 @@ public class ArcaneExoArmorItem extends ArmorItem {
         if (getEmpTicks(chest) > 0) {
             return;
         }
-        NbtCompound nbt = chest.getOrCreateNbt();
-        if (nbt.getInt(NBT_DASH_COOLDOWN) > 0) {
+        long now = player.getWorld().getTime();
+        long last = DASH_LAST_TICK.getOrDefault(player.getUuid(), Long.MIN_VALUE);
+        if (last != Long.MIN_VALUE && now >= last && now - last < DASH_COOLDOWN_TICKS) {
             return;
         }
         float shield = getShield(chest);
@@ -88,7 +149,7 @@ public class ArcaneExoArmorItem extends ArmorItem {
             return;
         }
         setShield(chest, shield - 8.0f);
-        nbt.putInt(NBT_DASH_COOLDOWN, 36);
+        DASH_LAST_TICK.put(player.getUuid(), now);
 
         Vec3d look = player.getRotationVec(1.0f).normalize();
         player.setVelocity(look.x * 1.45, Math.max(0.35, look.y * 0.9 + 0.35), look.z * 1.45);
@@ -114,10 +175,6 @@ public class ArcaneExoArmorItem extends ArmorItem {
         if (emp > 0) {
             nbt.putInt(NBT_EMP_TICKS, emp - 1);
             return;
-        }
-        int dashCd = nbt.getInt(NBT_DASH_COOLDOWN);
-        if (dashCd > 0) {
-            nbt.putInt(NBT_DASH_COOLDOWN, dashCd - 1);
         }
         if (hasFullSet(player)) {
             if (world.getTime() % 10 == 0) {

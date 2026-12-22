@@ -95,5 +95,10 @@ public class ModBlockTagProvider extends FabricTagProvider.BlockTagProvider {
         getOrCreateTagBuilder(BlockTags.SAPLINGS)
             .add(ModBlocks.SILVERWOOD_SAPLING)
             .add(ModBlocks.CHARRED_SAPLING);
+
+        getOrCreateTagBuilder(BlockTags.HOE_MINEABLE)
+            .add(ModBlocks.ELVEN_MOSS_BLOCK)
+            .add(ModBlocks.SILVERWOOD_LEAVES)
+            .add(ModBlocks.CHARRED_LEAVES);
     }
 }

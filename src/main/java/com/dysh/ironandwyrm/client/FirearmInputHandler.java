@@ -21,6 +21,8 @@ public final class FirearmInputHandler {
             FirearmClientState.tick();
             if (client.player == null || client.currentScreen != null) {
                 FirearmClientState.isAiming = false;
+                FirearmClientState.burstShotsRemaining = 0;
+                FirearmClientState.burstCooldown = 0;
                 wasAttackDown = false;
                 return;
             }
@@ -33,27 +35,36 @@ public final class FirearmInputHandler {
                 return;
             }
 
-            FirearmClientState.isAiming = client.options.useKey.isPressed();
+            int reloadTicks = AbstractFirearmItem.getReloadTicks(main);
+            FirearmClientState.isAiming = client.options.useKey.isPressed() && reloadTicks <= 0;
             FireMode mode = AbstractFirearmItem.getFireMode(main, firearm.getProperties());
             boolean attackDown = client.options.attackKey.isPressed();
 
-            // Handle ongoing burst
+            if (reloadTicks > 0) {
+                FirearmClientState.burstShotsRemaining = 0;
+                wasAttackDown = attackDown;
+                return;
+            }
+
+            // Continue ongoing burst without being reset by extra clicks
             if (FirearmClientState.burstShotsRemaining > 0 && FirearmClientState.burstCooldown <= 0) {
                 ClientPlayNetworking.send(new FireWeaponPacket(FirearmClientState.isAiming));
                 FirearmClientState.burstShotsRemaining--;
                 FirearmClientState.burstCooldown = Math.max(2, firearm.getProperties().fireRateTicks());
+                FirearmClientState.nextShotCooldown = Math.max(2, firearm.getProperties().fireRateTicks());
             }
 
-            if (attackDown) {
+            if (attackDown && FirearmClientState.nextShotCooldown <= 0) {
+                int fireRate = Math.max(1, firearm.getProperties().fireRateTicks());
                 if (mode == FireMode.AUTO) {
                     ClientPlayNetworking.send(new FireWeaponPacket(FirearmClientState.isAiming));
-                } else if (!wasAttackDown) {
+                    FirearmClientState.nextShotCooldown = fireRate;
+                } else if (!wasAttackDown && FirearmClientState.burstShotsRemaining == 0) {
+                    ClientPlayNetworking.send(new FireWeaponPacket(FirearmClientState.isAiming));
+                    FirearmClientState.nextShotCooldown = fireRate;
                     if (mode == FireMode.BURST) {
-                        ClientPlayNetworking.send(new FireWeaponPacket(FirearmClientState.isAiming));
                         FirearmClientState.burstShotsRemaining = 2;
-                        FirearmClientState.burstCooldown = Math.max(2, firearm.getProperties().fireRateTicks());
-                    } else {
-                        ClientPlayNetworking.send(new FireWeaponPacket(FirearmClientState.isAiming));
+                        FirearmClientState.burstCooldown = Math.max(2, fireRate);
                     }
                 }
             }

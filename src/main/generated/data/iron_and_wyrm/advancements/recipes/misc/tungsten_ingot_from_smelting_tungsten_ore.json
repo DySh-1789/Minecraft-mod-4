@@ -3,7 +3,7 @@
   "criteria": {
     "has_the_recipe": {
       "conditions": {
-        "recipe": "minecraft:tungsten_ingot_from_smelting_tungsten_ore"
+        "recipe": "iron_and_wyrm:tungsten_ingot_from_smelting_tungsten_ore"
       },
       "trigger": "minecraft:recipe_unlocked"
     },
@@ -28,7 +28,7 @@
   ],
   "rewards": {
     "recipes": [
-      "minecraft:tungsten_ingot_from_smelting_tungsten_ore"
+      "iron_and_wyrm:tungsten_ingot_from_smelting_tungsten_ore"
     ]
   }
 }

@@ -5,8 +5,8 @@
     "G": {
       "item": "iron_and_wyrm:gunsmith_bench"
     },
-    "P": {
-      "item": "iron_and_wyrm:polymer"
+    "O": {
+      "item": "iron_and_wyrm:crude_oil"
     },
     "R": {
       "item": "minecraft:redstone_block"
@@ -18,7 +18,7 @@
   "pattern": [
     "TTT",
     "RGR",
-    "TPT"
+    "TOT"
   ],
   "result": {
     "item": "iron_and_wyrm:fabricator"

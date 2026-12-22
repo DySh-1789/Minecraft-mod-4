@@ -15,7 +15,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "minecraft:mana_crystal_block"
+        "recipe": "iron_and_wyrm:mana_crystal_block"
       },
       "trigger": "minecraft:recipe_unlocked"
     }
@@ -28,7 +28,7 @@
   ],
   "rewards": {
     "recipes": [
-      "minecraft:mana_crystal_block"
+      "iron_and_wyrm:mana_crystal_block"
     ]
   }
 }

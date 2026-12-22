@@ -3,7 +3,7 @@
   "criteria": {
     "has_the_recipe": {
       "conditions": {
-        "recipe": "minecraft:tungsten_block"
+        "recipe": "iron_and_wyrm:tungsten_block"
       },
       "trigger": "minecraft:recipe_unlocked"
     },
@@ -28,7 +28,7 @@
   ],
   "rewards": {
     "recipes": [
-      "minecraft:tungsten_block"
+      "iron_and_wyrm:tungsten_block"
     ]
   }
 }

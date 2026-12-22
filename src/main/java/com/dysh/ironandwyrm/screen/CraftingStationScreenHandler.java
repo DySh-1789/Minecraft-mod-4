@@ -123,4 +123,10 @@ public class CraftingStationScreenHandler extends ScreenHandler {
     public boolean canUse(PlayerEntity player) {
         return this.stationInventory.canPlayerUse(player);
     }
+
+    @Override
+    public void onClosed(PlayerEntity player) {
+        super.onClosed(player);
+        this.stationInventory.onClose(player);
+    }
 }

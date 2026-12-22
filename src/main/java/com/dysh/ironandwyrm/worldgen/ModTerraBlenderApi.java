@@ -13,6 +13,7 @@ import terrablender.api.TerraBlenderApi;
 public class ModTerraBlenderApi implements TerraBlenderApi {
     @Override
     public void onTerraBlenderInitialized() {
+        ModConfig.load(); // Ensure region weight is loaded even if TerraBlender runs before ModInitializer
         int weight = Math.max(1, ModConfig.get().terrablenderRegionWeight);
         Regions.register(new ModOverworldRegion(new Identifier(IronAndWyrmMod.MOD_ID, "overworld"), weight));
         SurfaceRuleManager.addSurfaceRules(

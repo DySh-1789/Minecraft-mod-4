@@ -159,5 +159,8 @@
   "biome.iron_and_wyrm.dragon_peaks": "Драконьи пики",
   "biome.iron_and_wyrm.frostwyrm_tundra": "Фьорды морозных змеев",
   "biome.iron_and_wyrm.arcane_highlands": "Зачарованное нагорье",
-  "biome.iron_and_wyrm.frontier_plains": "Королевские равнины"
+  "biome.iron_and_wyrm.frontier_plains": "Королевские равнины",
+  "entity.iron_and_wyrm.rocket": "Ракета",
+  "entity.iron_and_wyrm.plasma_bolt": "Сгусток плазмы",
+  "entity.iron_and_wyrm.dynamite": "Динамит"
 }

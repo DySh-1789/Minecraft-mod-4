@@ -14,7 +14,7 @@ import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.inventory.Inventories;
-import net.minecraft.inventory.Inventory;
+import net.minecraft.inventory.SidedInventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -30,13 +30,16 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.collection.DefaultedList;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
 import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 
-public class CraftingStationBlockEntity extends BlockEntity implements ExtendedScreenHandlerFactory, Inventory {
+public class CraftingStationBlockEntity extends BlockEntity implements ExtendedScreenHandlerFactory, SidedInventory {
     public static final int FUEL_SLOT = 0;
+    private static final int[] FUEL_SLOTS = {FUEL_SLOT};
+    private static final int[] NO_SLOTS = {};
 
     private final DefaultedList<ItemStack> inventory = DefaultedList.ofSize(1, ItemStack.EMPTY);
     private int fuel;
@@ -138,7 +141,7 @@ public class CraftingStationBlockEntity extends BlockEntity implements ExtendedS
         PlayerInventory playerInv = player.getInventory();
         for (StationRecipe.IngredientEntry ingredient : recipe.ingredients()) {
             Item item = Registries.ITEM.get(ingredient.itemId());
-            if (item == Items.AIR || countItem(playerInv, item) < ingredient.count()) {
+            if (item == Items.AIR || countMainItem(playerInv, item) < ingredient.count()) {
                 return false;
             }
         }
@@ -148,32 +151,42 @@ public class CraftingStationBlockEntity extends BlockEntity implements ExtendedS
             return false;
         }
 
-        // Consume ingredients & fuel
+        // Consume ingredients ONLY from main inventory (never armor/offhand slots!)
         for (StationRecipe.IngredientEntry ingredient : recipe.ingredients()) {
-            consumeItem(playerInv, Registries.ITEM.get(ingredient.itemId()), ingredient.count());
+            consumeMainItem(playerInv, Registries.ITEM.get(ingredient.itemId()), ingredient.count());
         }
         if (type.usesFuel() && recipe.fuelCost() > 0) {
             this.fuel -= recipe.fuelCost();
             markDirty();
         }
 
-        ItemStack result = new ItemStack(outputItem, recipe.outputCount());
-        if (!playerInv.insertStack(result)) {
-            player.dropItem(result, false);
+        // Respect maxCount when delivering output stacks
+        int remaining = recipe.outputCount();
+        int maxStack = Math.max(1, outputItem.getMaxCount());
+        while (remaining > 0) {
+            int batch = Math.min(remaining, maxStack);
+            ItemStack result = new ItemStack(outputItem, batch);
+            if (!playerInv.insertStack(result)) {
+                player.dropItem(result, false);
+            }
+            remaining -= batch;
         }
         player.currentScreenHandler.sendContentUpdates();
 
         if (world != null) {
             world.playSound(null, pos, SoundEvents.BLOCK_ANVIL_USE, SoundCategory.BLOCKS, 0.55f, 1.25f);
         }
-        ProgressManager.awardXp(player, 15 + type.getMaxTier() * 10);
+
+        // Award meaningful Tech XP for unique gear/stations, not cheap bulk ammo spam
+        int xp = outputItem.getMaxCount() == 1 ? (20 + type.getMaxTier() * 12) : 2;
+        ProgressManager.awardXp(player, xp);
         return true;
     }
 
-    public static int countItem(Inventory inv, Item target) {
+    public static int countMainItem(PlayerInventory inv, Item target) {
         int total = 0;
-        for (int i = 0; i < inv.size(); i++) {
-            ItemStack stack = inv.getStack(i);
+        for (int i = 0; i < inv.main.size(); i++) {
+            ItemStack stack = inv.main.get(i);
             if (!stack.isEmpty() && stack.isOf(target)) {
                 total += stack.getCount();
             }
@@ -181,10 +194,10 @@ public class CraftingStationBlockEntity extends BlockEntity implements ExtendedS
         return total;
     }
 
-    private static void consumeItem(Inventory inv, Item target, int amount) {
+    private static void consumeMainItem(PlayerInventory inv, Item target, int amount) {
         int remaining = amount;
-        for (int i = 0; i < inv.size() && remaining > 0; i++) {
-            ItemStack stack = inv.getStack(i);
+        for (int i = 0; i < inv.main.size() && remaining > 0; i++) {
+            ItemStack stack = inv.main.get(i);
             if (!stack.isEmpty() && stack.isOf(target)) {
                 int take = Math.min(remaining, stack.getCount());
                 stack.decrement(take);
@@ -203,6 +216,7 @@ public class CraftingStationBlockEntity extends BlockEntity implements ExtendedS
     @Override
     public void readNbt(NbtCompound nbt) {
         super.readNbt(nbt);
+        inventory.clear();
         Inventories.readNbt(nbt, inventory);
         fuel = nbt.getInt("Fuel");
     }
@@ -224,34 +238,48 @@ public class CraftingStationBlockEntity extends BlockEntity implements ExtendedS
         return new CraftingStationScreenHandler(syncId, playerInventory, this, this.propertyDelegate, this.pos, getStationType());
     }
 
-    // Inventory implementation
+    // SidedInventory (restrict hoppers to valid fuel items on fueled stations)
     @Override
-    public int size() {
-        return inventory.size();
+    public int[] getAvailableSlots(Direction side) {
+        return getStationType().usesFuel() ? FUEL_SLOTS : NO_SLOTS;
     }
 
     @Override
-    public boolean isEmpty() {
-        return inventory.get(0).isEmpty();
+    public boolean canInsert(int slot, ItemStack stack, @Nullable Direction dir) {
+        return getStationType().usesFuel() && getFuelValue(getStationType(), stack.getItem()) > 0;
     }
 
     @Override
-    public ItemStack getStack(int slot) {
-        return inventory.get(slot);
+    public boolean canExtract(int slot, ItemStack stack, Direction dir) {
+        return getStationType().usesFuel();
     }
+
+    @Override
+    public boolean isValid(int slot, ItemStack stack) {
+        return getStationType().usesFuel() && getFuelValue(getStationType(), stack.getItem()) > 0;
+    }
+
+    @Override
+    public int size() { return inventory.size(); }
+
+    @Override
+    public boolean isEmpty() { return inventory.get(0).isEmpty(); }
+
+    @Override
+    public ItemStack getStack(int slot) { return inventory.get(slot); }
 
     @Override
     public ItemStack removeStack(int slot, int amount) {
         ItemStack result = Inventories.splitStack(inventory, slot, amount);
-        if (!result.isEmpty()) {
-            markDirty();
-        }
+        if (!result.isEmpty()) markDirty();
         return result;
     }
 
     @Override
     public ItemStack removeStack(int slot) {
-        return Inventories.removeStack(inventory, slot);
+        ItemStack result = Inventories.removeStack(inventory, slot);
+        if (!result.isEmpty()) markDirty();
+        return result;
     }
 
     @Override
@@ -264,12 +292,11 @@ public class CraftingStationBlockEntity extends BlockEntity implements ExtendedS
     }
 
     @Override
-    public boolean canPlayerUse(PlayerEntity player) {
-        return Inventory.canPlayerUse(this, player);
-    }
+    public boolean canPlayerUse(PlayerEntity player) { return net.minecraft.inventory.Inventory.canPlayerUse(this, player); }
 
     @Override
     public void clear() {
         inventory.clear();
+        markDirty();
     }
 }

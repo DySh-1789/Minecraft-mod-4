@@ -68,6 +68,7 @@ public class AutoTurretBlock extends BlockWithEntity {
             BlockEntity be = world.getBlockEntity(pos);
             if (be instanceof AutoTurretBlockEntity turret) {
                 ItemScatterer.spawn(world, pos, turret);
+                world.updateComparators(pos, this);
             }
             super.onStateReplaced(state, world, pos, newState, moved);
         }

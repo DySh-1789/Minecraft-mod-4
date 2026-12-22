@@ -11,6 +11,9 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 
 public record SyncProgressPacket(PlayerProgressData progress) implements FabricPacket {
+    private static final int MAX_ENGRAMS = 1024;
+    private static final int MAX_ID_LENGTH = 256;
+
     public static final PacketType<SyncProgressPacket> TYPE = PacketType.create(
         new Identifier(IronAndWyrmMod.MOD_ID, "sync_progress"),
         SyncProgressPacket::read
@@ -20,10 +23,14 @@ public record SyncProgressPacket(PlayerProgressData progress) implements FabricP
         int level = buf.readVarInt();
         int xp = buf.readVarInt();
         int points = buf.readVarInt();
-        int count = buf.readVarInt();
+        int rawCount = buf.readVarInt();
+        int count = Math.max(0, Math.min(MAX_ENGRAMS, rawCount));
         Set<Identifier> unlocked = new LinkedHashSet<>(count);
         for (int i = 0; i < count; i++) {
-            unlocked.add(buf.readIdentifier());
+            Identifier parsed = Identifier.tryParse(buf.readString(MAX_ID_LENGTH));
+            if (parsed != null) {
+                unlocked.add(parsed);
+            }
         }
         return new SyncProgressPacket(new PlayerProgressData(level, xp, points, unlocked));
     }
@@ -34,9 +41,13 @@ public record SyncProgressPacket(PlayerProgressData progress) implements FabricP
         buf.writeVarInt(progress.getTechXp());
         buf.writeVarInt(progress.getEngramPoints());
         Set<Identifier> unlocked = progress.getUnlockedEngrams();
-        buf.writeVarInt(unlocked.size());
+        int count = Math.min(MAX_ENGRAMS, unlocked.size());
+        buf.writeVarInt(count);
+        int written = 0;
         for (Identifier id : unlocked) {
-            buf.writeIdentifier(id);
+            if (written >= count) break;
+            buf.writeString(id.toString(), MAX_ID_LENGTH);
+            written++;
         }
     }
 

@@ -25,20 +25,24 @@ public final class ProgressHudOverlay {
         }
 
         PlayerProgressData data = ClientPlayerDataCache.getProgress();
+        Text lvlText = Text.translatable("hud.iron_and_wyrm.tech_level", data.getTechLevel(), data.getTechXp(), data.getXpForNextLevel());
+        int textW = client.textRenderer.getWidth(lvlText);
+        Text epText = null;
+        if (data.getEngramPoints() > 0) {
+            epText = Text.translatable("hud.iron_and_wyrm.engram_points_hint", data.getEngramPoints());
+            textW = Math.max(textW, client.textRenderer.getWidth(epText));
+        }
+
         int x = 8;
         int y = 8;
-        int boxW = 128;
-        int boxH = data.getEngramPoints() > 0 ? 28 : 18;
+        int boxW = textW + 12;
+        int boxH = epText != null ? 28 : 18;
 
         context.fill(x, y, x + boxW, y + boxH, 0x88141820);
         context.drawBorder(x, y, boxW, boxH, 0xAA4A566B);
-
-        Text lvlText = Text.translatable("hud.iron_and_wyrm.tech_level", data.getTechLevel(), data.getTechXp(), data.getXpForNextLevel());
-        context.drawTextWithShadow(client.textRenderer, lvlText, x + 5, y + 5, 0xFFF2D28B);
-
-        if (data.getEngramPoints() > 0) {
-            Text epText = Text.translatable("hud.iron_and_wyrm.engram_points_hint", data.getEngramPoints());
-            context.drawTextWithShadow(client.textRenderer, epText, x + 5, y + 16, 0xFF7CE899);
+        context.drawTextWithShadow(client.textRenderer, lvlText, x + 6, y + 5, 0xFFF2D28B);
+        if (epText != null) {
+            context.drawTextWithShadow(client.textRenderer, epText, x + 6, y + 16, 0xFF7CE899);
         }
     }
 }

@@ -15,7 +15,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "minecraft:mythril_ingot_from_smelting_raw_mythril"
+        "recipe": "iron_and_wyrm:mythril_ingot_from_smelting_raw_mythril"
       },
       "trigger": "minecraft:recipe_unlocked"
     }
@@ -28,7 +28,7 @@
   ],
   "rewards": {
     "recipes": [
-      "minecraft:mythril_ingot_from_smelting_raw_mythril"
+      "iron_and_wyrm:mythril_ingot_from_smelting_raw_mythril"
     ]
   }
 }

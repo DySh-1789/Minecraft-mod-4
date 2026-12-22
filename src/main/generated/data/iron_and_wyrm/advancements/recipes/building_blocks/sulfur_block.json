@@ -15,7 +15,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "minecraft:sulfur_block"
+        "recipe": "iron_and_wyrm:sulfur_block"
       },
       "trigger": "minecraft:recipe_unlocked"
     }
@@ -28,7 +28,7 @@
   ],
   "rewards": {
     "recipes": [
-      "minecraft:sulfur_block"
+      "iron_and_wyrm:sulfur_block"
     ]
   }
 }
