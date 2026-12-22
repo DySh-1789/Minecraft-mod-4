@@ -1,0 +1,32 @@
+{
+  "fallback": "minecraft:empty",
+  "elements": [
+    {
+      "weight": 2,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "iron_and_wyrm:poi/dragon_lair_fire",
+        "projection": "rigid",
+        "processors": "iron_and_wyrm:faction_npc_spawn"
+      }
+    },
+    {
+      "weight": 2,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "iron_and_wyrm:poi/dragon_lair_ice",
+        "projection": "rigid",
+        "processors": "iron_and_wyrm:faction_npc_spawn"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "iron_and_wyrm:poi/dragon_lair_storm",
+        "projection": "rigid",
+        "processors": "iron_and_wyrm:faction_npc_spawn"
+      }
+    }
+  ]
+}

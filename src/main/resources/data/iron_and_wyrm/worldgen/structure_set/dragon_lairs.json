@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "iron_and_wyrm:dragon_lair",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 36,
+    "separation": 14,
+    "salt": 19401005
+  }
+}

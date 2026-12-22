@@ -1,0 +1,14 @@
+{
+  "fallback": "minecraft:empty",
+  "elements": [
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "iron_and_wyrm:orc_citadel/keep",
+        "projection": "rigid",
+        "processors": "iron_and_wyrm:faction_npc_spawn"
+      }
+    }
+  ]
+}

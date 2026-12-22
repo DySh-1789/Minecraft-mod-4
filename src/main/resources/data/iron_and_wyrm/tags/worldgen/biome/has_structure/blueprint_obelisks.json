@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "iron_and_wyrm:frontier_plains",
+    "iron_and_wyrm:elven_silverwood",
+    "iron_and_wyrm:orcish_badlands",
+    "iron_and_wyrm:dragon_peaks",
+    "iron_and_wyrm:frostwyrm_tundra",
+    "iron_and_wyrm:arcane_highlands"
+  ]
+}

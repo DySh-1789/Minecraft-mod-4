@@ -214,5 +214,16 @@
   "message.iron_and_wyrm.gunsmith_hint": "Shift + Right-Click for Hunter Contract",
   "message.iron_and_wyrm.contract_accepted": "Contract accepted: Hunt %2$sx %1$s (Reward: %3$s emeralds, +%4$s Humans rep)",
   "message.iron_and_wyrm.contract_status": "Active contract: %1$s (%2$s/%3$s)",
-  "message.iron_and_wyrm.contract_complete": "Contract complete: %1$s! Received %2$s emeralds, +%3$s Humans rep, +%4$s Elves rep."
+  "message.iron_and_wyrm.contract_complete": "Contract complete: %1$s! Received %2$s emeralds, +%3$s Humans rep, +%4$s Elves rep.",
+  "structure.iron_and_wyrm.human_frontier_village": "Human Frontier Village",
+  "structure.iron_and_wyrm.elven_forest_village": "Elven Forest Village",
+  "structure.iron_and_wyrm.orcish_war_camp": "Orcish War Camp",
+  "structure.iron_and_wyrm.royal_castle": "Royal Castle",
+  "structure.iron_and_wyrm.orcish_black_citadel": "Orcish Black Citadel",
+  "structure.iron_and_wyrm.dragon_bastion": "Ruined Dragon Bastion",
+  "structure.iron_and_wyrm.fort_valor": "Fort Valor",
+  "structure.iron_and_wyrm.silverspire": "Silverspire",
+  "structure.iron_and_wyrm.orcish_war_city": "Orcish War City",
+  "structure.iron_and_wyrm.blueprint_obelisk": "Blueprint Obelisk",
+  "structure.iron_and_wyrm.dragon_lair": "Dragon Lair"
 }

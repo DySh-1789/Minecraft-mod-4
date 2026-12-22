@@ -214,5 +214,16 @@
   "message.iron_and_wyrm.gunsmith_hint": "Shift + ПКМ: контракт охотника",
   "message.iron_and_wyrm.contract_accepted": "Контракт принят: %2$sx %1$s (Награда: %3$s изумр., +%4$s реп. Людей)",
   "message.iron_and_wyrm.contract_status": "Активный контракт: %1$s (%2$s/%3$s)",
-  "message.iron_and_wyrm.contract_complete": "Контракт выполнен: %1$s! Получено %2$s изумр., +%3$s реп. Людей, +%4$s реп. Эльфов."
+  "message.iron_and_wyrm.contract_complete": "Контракт выполнен: %1$s! Получено %2$s изумр., +%3$s реп. Людей, +%4$s реп. Эльфов.",
+  "structure.iron_and_wyrm.human_frontier_village": "Пограничная деревня людей",
+  "structure.iron_and_wyrm.elven_forest_village": "Эльфийская лесная деревня",
+  "structure.iron_and_wyrm.orcish_war_camp": "Орочий военный лагерь",
+  "structure.iron_and_wyrm.royal_castle": "Королевский Замок",
+  "structure.iron_and_wyrm.orcish_black_citadel": "Орочья Чёрная Цитадель",
+  "structure.iron_and_wyrm.dragon_bastion": "Разрушенный Драконий Бастион",
+  "structure.iron_and_wyrm.fort_valor": "Форт-Валлор",
+  "structure.iron_and_wyrm.silverspire": "Сильверспайр",
+  "structure.iron_and_wyrm.orcish_war_city": "Орочий Военный Город",
+  "structure.iron_and_wyrm.blueprint_obelisk": "Обелиск Чертежей",
+  "structure.iron_and_wyrm.dragon_lair": "Логово Дракона"
 }

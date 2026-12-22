@@ -1,0 +1,23 @@
+{
+  "fallback": "minecraft:empty",
+  "elements": [
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "iron_and_wyrm:fort_valor/market_district",
+        "projection": "rigid",
+        "processors": "iron_and_wyrm:faction_npc_spawn"
+      }
+    },
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "iron_and_wyrm:fort_valor/barracks_district",
+        "projection": "rigid",
+        "processors": "iron_and_wyrm:faction_npc_spawn"
+      }
+    }
+  ]
+}

@@ -32,7 +32,7 @@ public class IronAndWyrmMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        LOGGER.info("Initializing Iron & Wyrm (0.5.1-alpha: Stage 5 Audit Fixes & Hardening)");
+        LOGGER.info("Initializing Iron & Wyrm (0.6.0-alpha: Stage 6 Relief-Safe Structures & Settlements)");
 
         ModConfig.load();
         GeckoLib.initialize();
@@ -56,6 +56,7 @@ public class IronAndWyrmMod implements ModInitializer {
         flammable.add(ModBlocks.CHARRED_LEAVES, 30, 60);
 
         ModFeatures.register();
+        com.dysh.ironandwyrm.worldgen.structure.ModStructures.register();
         ModOreGeneration.register();
         com.dysh.ironandwyrm.worldgen.ModEntitySpawns.register();
 

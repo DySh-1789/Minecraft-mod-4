@@ -1,0 +1,17 @@
+{
+  "type": "iron_and_wyrm:terraced_jigsaw",
+  "biomes": "#iron_and_wyrm:has_structure/dragon_structures",
+  "step": "surface_structures",
+  "terrain_adaptation": "beard_box",
+  "spawn_overrides": {},
+  "start_pool": "iron_and_wyrm:dragon_bastion/start",
+  "size": 5,
+  "start_height": {
+    "absolute": -4
+  },
+  "project_start_to_heightmap": "WORLD_SURFACE_WG",
+  "max_distance_from_center": 80,
+  "max_allowed_slope": 8,
+  "sample_radius": 24,
+  "avoid_fluids": false
+}

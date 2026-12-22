@@ -1,0 +1,23 @@
+{
+  "fallback": "minecraft:empty",
+  "elements": [
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "iron_and_wyrm:silverspire/mage_quarter",
+        "projection": "rigid",
+        "processors": "iron_and_wyrm:faction_npc_spawn"
+      }
+    },
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "iron_and_wyrm:silverspire/sanctuary_gardens",
+        "projection": "rigid",
+        "processors": "iron_and_wyrm:faction_npc_spawn"
+      }
+    }
+  ]
+}

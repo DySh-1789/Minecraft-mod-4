@@ -1,0 +1,7 @@
+{
+  "processors": [
+    {
+      "processor_type": "iron_and_wyrm:faction_npc_spawn"
+    }
+  ]
+}

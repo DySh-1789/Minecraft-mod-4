@@ -1,0 +1,22 @@
+{
+  "structures": [
+    {
+      "structure": "iron_and_wyrm:fort_valor",
+      "weight": 1
+    },
+    {
+      "structure": "iron_and_wyrm:silverspire",
+      "weight": 1
+    },
+    {
+      "structure": "iron_and_wyrm:orcish_war_city",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 64,
+    "separation": 24,
+    "salt": 19401003
+  }
+}

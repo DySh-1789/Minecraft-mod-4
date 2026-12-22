@@ -1,0 +1,32 @@
+{
+  "fallback": "minecraft:empty",
+  "elements": [
+    {
+      "weight": 4,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "iron_and_wyrm:elven_village/pavilion",
+        "projection": "rigid",
+        "processors": "iron_and_wyrm:faction_npc_spawn"
+      }
+    },
+    {
+      "weight": 2,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "iron_and_wyrm:elven_village/mage_tower",
+        "projection": "rigid",
+        "processors": "iron_and_wyrm:faction_npc_spawn"
+      }
+    },
+    {
+      "weight": 2,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "iron_and_wyrm:elven_village/ranger_post",
+        "projection": "rigid",
+        "processors": "iron_and_wyrm:faction_npc_spawn"
+      }
+    }
+  ]
+}
