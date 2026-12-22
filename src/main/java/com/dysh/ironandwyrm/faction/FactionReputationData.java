@@ -35,8 +35,8 @@ public final class FactionReputationData {
     public static FactionReputationData fromMap(Map<FactionId, Integer> raw) {
         EnumMap<FactionId, Integer> map = new EnumMap<>(FactionId.class);
         for (FactionId faction : FactionId.values()) {
-            int val = raw != null && raw.containsKey(faction) ? raw.get(faction) : faction.getDefaultReputation();
-            map.put(faction, clamp(val));
+            Integer val = raw != null ? raw.get(faction) : null;
+            map.put(faction, clamp(val != null ? val : faction.getDefaultReputation()));
         }
         return new FactionReputationData(map);
     }
@@ -46,6 +46,9 @@ public final class FactionReputationData {
     }
 
     public int getReputation(FactionId faction) {
+        if (faction == null) {
+            return 0;
+        }
         return standings.getOrDefault(faction, faction.getDefaultReputation());
     }
 
@@ -58,12 +61,20 @@ public final class FactionReputationData {
     }
 
     public FactionReputationData withReputation(FactionId faction, int newValue) {
+        if (faction == null) {
+            return this;
+        }
         EnumMap<FactionId, Integer> copy = new EnumMap<>(standings);
         copy.put(faction, clamp(newValue));
         return new FactionReputationData(copy);
     }
 
     public FactionReputationData withDelta(FactionId faction, int delta) {
-        return withReputation(faction, getReputation(faction) + delta);
+        if (faction == null) {
+            return this;
+        }
+        long sum = (long) getReputation(faction) + (long) delta;
+        int clamped = (int) Math.max(MIN_REPUTATION, Math.min(MAX_REPUTATION, sum));
+        return withReputation(faction, clamped);
     }
 }

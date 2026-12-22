@@ -18,8 +18,11 @@ public class AutoTurretGeoRenderer extends GeoBlockRenderer<AutoTurretBlockEntit
             public void setCustomAnimations(AutoTurretBlockEntity animatable, long instanceId, AnimationState<AutoTurretBlockEntity> animationState) {
                 super.setCustomAnimations(animatable, instanceId, animationState);
                 float yaw = MathHelper.lerpAngleDegrees(animationState.getPartialTick(), animatable.getPrevTargetYaw(), animatable.getTargetYaw());
+                if (!Float.isFinite(yaw)) {
+                    return;
+                }
                 this.getBone("head").ifPresent(head ->
-                    head.setRotY((float) Math.toRadians(-yaw))
+                    head.setRotY((float) Math.toRadians(180.0f - yaw))
                 );
             }
         });

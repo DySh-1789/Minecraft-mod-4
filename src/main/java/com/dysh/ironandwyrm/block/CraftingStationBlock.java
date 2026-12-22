@@ -109,6 +109,28 @@ public class CraftingStationBlock extends BlockWithEntity {
     }
 
     @Override
+    public boolean hasComparatorOutput(BlockState state) {
+        return this.stationType.usesFuel();
+    }
+
+    @Override
+    public int getComparatorOutput(BlockState state, World world, BlockPos pos) {
+        if (!this.stationType.usesFuel()) {
+            return 0;
+        }
+        BlockEntity be = world.getBlockEntity(pos);
+        if (be instanceof CraftingStationBlockEntity stationBe) {
+            int maxFuel = Math.max(1, this.stationType.getMaxFuel());
+            return net.minecraft.util.math.MathHelper.clamp(
+                (int) Math.ceil((Math.max(0, stationBe.getFuel()) / (double) maxFuel) * 15.0),
+                0,
+                15
+            );
+        }
+        return 0;
+    }
+
+    @Override
     public void onStateReplaced(BlockState state, World world, BlockPos pos, BlockState newState, boolean moved) {
         if (state.getBlock() != newState.getBlock()) {
             BlockEntity be = world.getBlockEntity(pos);

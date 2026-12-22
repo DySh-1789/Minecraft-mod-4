@@ -64,6 +64,7 @@ public class AutoTurretBlockEntity extends BlockEntity implements GeoBlockEntity
     private int empDisabledTicks = 0;
     private float targetYaw = 0.0f;
     private float prevTargetYaw = 0.0f;
+    private boolean hasSyncedYaw = false;
     private long lastSyncTick = Long.MIN_VALUE;
 
     public AutoTurretBlockEntity(BlockPos pos, BlockState state) {
@@ -71,11 +72,15 @@ public class AutoTurretBlockEntity extends BlockEntity implements GeoBlockEntity
     }
 
     public static int disableTurretsInRadius(ServerWorld world, BlockPos center, int radius, int ticks) {
-        int minChunkX = (center.getX() - radius) >> 4;
-        int maxChunkX = (center.getX() + radius) >> 4;
-        int minChunkZ = (center.getZ() - radius) >> 4;
-        int maxChunkZ = (center.getZ() + radius) >> 4;
-        double radiusSq = radius * (double) radius;
+        int safeRadius = Math.max(0, Math.min(128, radius));
+        if (safeRadius == 0 || ticks <= 0) {
+            return 0;
+        }
+        int minChunkX = (center.getX() - safeRadius) >> 4;
+        int maxChunkX = (center.getX() + safeRadius) >> 4;
+        int minChunkZ = (center.getZ() - safeRadius) >> 4;
+        int maxChunkZ = (center.getZ() + safeRadius) >> 4;
+        double radiusSq = safeRadius * (double) safeRadius;
         int disabled = 0;
         for (int cx = minChunkX; cx <= maxChunkX; cx++) {
             for (int cz = minChunkZ; cz <= maxChunkZ; cz++) {
@@ -107,6 +112,9 @@ public class AutoTurretBlockEntity extends BlockEntity implements GeoBlockEntity
     }
 
     public void applyEmp(int ticks) {
+        if (ticks <= 0) {
+            return;
+        }
         this.empDisabledTicks = Math.max(this.empDisabledTicks, ticks);
         markDirty();
         sync();
@@ -117,6 +125,30 @@ public class AutoTurretBlockEntity extends BlockEntity implements GeoBlockEntity
             world.updateListeners(pos, getCachedState(), getCachedState(), 3);
             lastSyncTick = world.getTime();
         }
+    }
+
+    /**
+     * Computes the ray parameter at which a ray starting inside the turret's unit block cube
+     * exits that cube, so VoxelShape.raycast does not self-occlude on the turret block itself.
+     */
+    private static double computeBlockExitDistance(BlockPos pos, Vec3d origin, Vec3d dir) {
+        double tExit = Double.POSITIVE_INFINITY;
+        double minX = pos.getX();
+        double minY = pos.getY();
+        double minZ = pos.getZ();
+        if (Math.abs(dir.x) > 1e-8) {
+            double boundary = dir.x > 0.0 ? minX + 1.0 : minX;
+            tExit = Math.min(tExit, (boundary - origin.x) / dir.x);
+        }
+        if (Math.abs(dir.y) > 1e-8) {
+            double boundary = dir.y > 0.0 ? minY + 1.0 : minY;
+            tExit = Math.min(tExit, (boundary - origin.y) / dir.y);
+        }
+        if (Math.abs(dir.z) > 1e-8) {
+            double boundary = dir.z > 0.0 ? minZ + 1.0 : minZ;
+            tExit = Math.min(tExit, (boundary - origin.z) / dir.z);
+        }
+        return Double.isFinite(tExit) && tExit >= 0.0 ? tExit : 0.0;
     }
 
     public static void serverTick(World world, BlockPos pos, BlockState state, AutoTurretBlockEntity be) {
@@ -154,15 +186,28 @@ public class AutoTurretBlockEntity extends BlockEntity implements GeoBlockEntity
         }
         targets.sort(Comparator.comparingDouble(e -> e.squaredDistanceTo(origin)));
 
-        // Pick closest hostile with clear line of sight (don't waste ammo firing into walls!)
+        // Pick closest hostile with clear line of sight starting just outside the turret's own block cube
         LivingEntity chosen = null;
-        Vec3d chosenAim = null;
+        Vec3d chosenDir = null;
+        Vec3d chosenMuzzle = null;
         for (LivingEntity candidate : targets) {
             Vec3d aim = candidate.getEyePos().subtract(0, candidate.getHeight() * 0.25, 0);
-            BlockHitResult los = HitscanBallistics.raycastBlocks(serverWorld, origin, aim, null);
+            Vec3d delta = aim.subtract(origin);
+            double dist = delta.length();
+            Vec3d dir = dist < 1e-6 ? new Vec3d(0.0, 1.0, 0.0) : delta.multiply(1.0 / dist);
+            double muzzleOffset = computeBlockExitDistance(pos, origin, dir) + 0.02;
+            Vec3d muzzle = origin.add(dir.multiply(muzzleOffset));
+            if (dist <= muzzleOffset) {
+                chosen = candidate;
+                chosenDir = dir;
+                chosenMuzzle = muzzle;
+                break;
+            }
+            BlockHitResult los = HitscanBallistics.raycastBlocks(serverWorld, muzzle, aim, null);
             if (los.getType() == HitResult.Type.MISS) {
                 chosen = candidate;
-                chosenAim = aim;
+                chosenDir = dir;
+                chosenMuzzle = muzzle;
                 break;
             }
         }
@@ -170,7 +215,7 @@ public class AutoTurretBlockEntity extends BlockEntity implements GeoBlockEntity
             return;
         }
 
-        Vec3d dir = chosenAim.subtract(origin).normalize();
+        Vec3d dir = chosenDir;
         float newYaw = (float) (MathHelper.atan2(-dir.x, dir.z) * (180.0 / Math.PI));
         boolean yawChanged = Math.abs(MathHelper.wrapDegrees(newYaw - be.targetYaw)) > 2.5f;
         be.prevTargetYaw = be.targetYaw;
@@ -192,7 +237,7 @@ public class AutoTurretBlockEntity extends BlockEntity implements GeoBlockEntity
         }
 
         HitscanBallistics.fire(serverWorld, new HitscanBallistics.ShotRequest(
-            origin.add(dir.multiply(0.65)),
+            chosenMuzzle,
             dir,
             null,
             dmg,
@@ -240,9 +285,16 @@ public class AutoTurretBlockEntity extends BlockEntity implements GeoBlockEntity
         super.readNbt(nbt);
         inventory.clear();
         Inventories.readNbt(nbt, inventory);
-        empDisabledTicks = nbt.getInt("EmpTicks");
-        targetYaw = nbt.getFloat("TargetYaw");
-        prevTargetYaw = targetYaw;
+        empDisabledTicks = Math.max(0, nbt.getInt("EmpTicks"));
+        float loadedYaw = nbt.getFloat("TargetYaw");
+        float safeYaw = Float.isFinite(loadedYaw) ? MathHelper.wrapDegrees(loadedYaw) : 0.0f;
+        if (hasSyncedYaw && world != null && world.isClient) {
+            prevTargetYaw = targetYaw;
+        } else {
+            prevTargetYaw = safeYaw;
+            hasSyncedYaw = true;
+        }
+        targetYaw = safeYaw;
     }
 
     @Override

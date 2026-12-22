@@ -38,6 +38,9 @@ public class ElfArcherEntity extends AbstractFactionNpcEntity implements RangedA
 
     @Override
     public void shootAt(LivingEntity target, float pullProgress) {
+        if (this.getWorld().isClient) {
+            return;
+        }
         ArrowEntity arrow = new ArrowEntity(this.getWorld(), this, new ItemStack(Items.ARROW));
         double dx = target.getX() - this.getX();
         double dy = target.getBodyY(0.33) - arrow.getY();
@@ -47,8 +50,6 @@ public class ElfArcherEntity extends AbstractFactionNpcEntity implements RangedA
         arrow.setVelocity(dx, dy + horiz * 0.2, dz, 1.85f, 3.0f);
         this.playSound(SoundEvents.ENTITY_SKELETON_SHOOT, 0.9f, 1.25f);
         this.getWorld().spawnEntity(arrow);
-        if (!this.getWorld().isClient) {
-            this.triggerAnim("main", "attack");
-        }
+        this.triggerAnim("main", "attack");
     }
 }

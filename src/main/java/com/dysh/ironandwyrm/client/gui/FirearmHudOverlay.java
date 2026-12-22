@@ -103,7 +103,7 @@ public final class FirearmHudOverlay {
         context.drawTextWithShadow(client.textRenderer, modeText, px + 7, py + 18, 0xFF7CE8FF);
 
         if (reloadTicks > 0) {
-            float progress = 1.0f - (reloadTicks / (float) Math.max(1, props.reloadTicks()));
+            float progress = Math.max(0.0f, Math.min(1.0f, 1.0f - (reloadTicks / (float) Math.max(1, props.reloadTicks()))));
             context.fill(px + 7, py + 30, px + 107, py + 34, 0xFF1E222B);
             context.fill(px + 7, py + 30, px + 7 + (int) (100 * progress), py + 34, 0xFFE3B341);
         }

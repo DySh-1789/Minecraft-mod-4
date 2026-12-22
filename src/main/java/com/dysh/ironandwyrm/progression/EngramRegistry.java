@@ -27,7 +27,7 @@ import java.util.Optional;
 import java.util.Set;
 
 public final class EngramRegistry {
-    private static final Map<Identifier, EngramDefinition> ENGRAMS = new LinkedHashMap<>();
+    private static volatile Map<Identifier, EngramDefinition> ENGRAMS;
 
     // Tier 1: Blackpowder & Foundations
     public static final Identifier BLACKPOWDER_BASICS = id("blackpowder_basics");
@@ -68,94 +68,99 @@ public final class EngramRegistry {
     }
 
     public static void registerDefaults() {
-        ENGRAMS.clear();
+        ENGRAMS = Collections.unmodifiableMap(buildDefaults());
+    }
+
+    private static Map<Identifier, EngramDefinition> buildDefaults() {
+        Map<Identifier, EngramDefinition> map = new LinkedHashMap<>();
         // Tier 1
-        addDefault(new EngramDefinition(
+        addDefault(map, new EngramDefinition(
             BLACKPOWDER_BASICS, 1, EngramBranch.AMMUNITION, 1, 2,
             List.of(), id("sulfur")
         ));
-        addDefault(new EngramDefinition(
+        addDefault(map, new EngramDefinition(
             GUNSMITH_BENCH, 1, EngramBranch.INDUSTRY, 1, 2,
             List.of(), id("gunsmith_bench")
         ));
-        addDefault(new EngramDefinition(
+        addDefault(map, new EngramDefinition(
             BRASS_CASINGS, 1, EngramBranch.AMMUNITION, 2, 2,
             List.of(GUNSMITH_BENCH), id("brass_casing")
         ));
-        addDefault(new EngramDefinition(
+        addDefault(map, new EngramDefinition(
             FLINTLOCK_WEAPONS, 1, EngramBranch.FIREARMS, 2, 3,
             List.of(BLACKPOWDER_BASICS, GUNSMITH_BENCH), id("steel_barrel")
         ));
 
         // Tier 2
-        addDefault(new EngramDefinition(
+        addDefault(map, new EngramDefinition(
             SMOKELESS_CHEMISTRY, 2, EngramBranch.AMMUNITION, 5, 3,
             List.of(BLACKPOWDER_BASICS), id("smokeless_powder")
         ));
-        addDefault(new EngramDefinition(
+        addDefault(map, new EngramDefinition(
             STEEL_BARREL_FORGING, 2, EngramBranch.INDUSTRY, 6, 3,
             List.of(GUNSMITH_BENCH), id("steel_barrel")
         ));
-        addDefault(new EngramDefinition(
+        addDefault(map, new EngramDefinition(
             INDUSTRIAL_FIREARMS, 2, EngramBranch.FIREARMS, 8, 4,
             List.of(FLINTLOCK_WEAPONS, STEEL_BARREL_FORGING, BRASS_CASINGS), id("gun_receiver")
         ));
 
         // Tier 3
-        addDefault(new EngramDefinition(
+        addDefault(map, new EngramDefinition(
             POLYMER_REFINING, 3, EngramBranch.INDUSTRY, 12, 4,
             List.of(SMOKELESS_CHEMISTRY), id("polymer")
         ));
-        addDefault(new EngramDefinition(
+        addDefault(map, new EngramDefinition(
             FABRICATOR_TECH, 3, EngramBranch.INDUSTRY, 14, 5,
             List.of(POLYMER_REFINING, STEEL_BARREL_FORGING), id("fabricator")
         ));
-        addDefault(new EngramDefinition(
+        addDefault(map, new EngramDefinition(
             MODERN_RECEIVERS, 3, EngramBranch.INDUSTRY, 16, 4,
             List.of(FABRICATOR_TECH), id("gun_receiver")
         ));
-        addDefault(new EngramDefinition(
+        addDefault(map, new EngramDefinition(
             ADVANCED_OPTICS, 3, EngramBranch.FIREARMS, 18, 4,
             List.of(FABRICATOR_TECH), id("advanced_optics")
         ));
-        addDefault(new EngramDefinition(
+        addDefault(map, new EngramDefinition(
             TACTICAL_ARSENAL, 3, EngramBranch.FIREARMS, 20, 6,
             List.of(INDUSTRIAL_FIREARMS, MODERN_RECEIVERS, ADVANCED_OPTICS), id("tungsten_ingot")
         ));
-        addDefault(new EngramDefinition(
+        addDefault(map, new EngramDefinition(
             HEAVY_ORDNANCE, 3, EngramBranch.FIREARMS, 24, 6,
             List.of(TACTICAL_ARSENAL), id("raw_tungsten")
         ));
-        addDefault(new EngramDefinition(
+        addDefault(map, new EngramDefinition(
             AUTO_TURRET_DEFENSE, 3, EngramBranch.INDUSTRY, 22, 6,
             List.of(FABRICATOR_TECH, MODERN_RECEIVERS), id("tungsten_block")
         ));
 
         // Tier 4
-        addDefault(new EngramDefinition(
+        addDefault(map, new EngramDefinition(
             MYTHRIL_METALLURGY, 4, EngramBranch.ARCANE_TEK, 28, 6,
             List.of(FABRICATOR_TECH), id("mythril_ingot")
         ));
-        addDefault(new EngramDefinition(
+        addDefault(map, new EngramDefinition(
             MANA_CONTAINMENT, 4, EngramBranch.ARCANE_TEK, 30, 6,
             List.of(MYTHRIL_METALLURGY), id("mana_cell")
         ));
-        addDefault(new EngramDefinition(
+        addDefault(map, new EngramDefinition(
             ARCANE_REPLICATOR_TECH, 4, EngramBranch.ARCANE_TEK, 32, 8,
             List.of(MYTHRIL_METALLURGY, MANA_CONTAINMENT), id("arcane_replicator")
         ));
-        addDefault(new EngramDefinition(
+        addDefault(map, new EngramDefinition(
             ARCANE_CORE_SYNTHESIS, 4, EngramBranch.ARCANE_TEK, 35, 8,
             List.of(ARCANE_REPLICATOR_TECH), id("arcane_core")
         ));
-        addDefault(new EngramDefinition(
+        addDefault(map, new EngramDefinition(
             ARCANE_TEK_ARSENAL, 4, EngramBranch.ARCANE_TEK, 40, 10,
             List.of(ARCANE_CORE_SYNTHESIS, TACTICAL_ARSENAL, HEAVY_ORDNANCE), id("fire_dragon_heart")
         ));
+        return map;
     }
 
-    private static void addDefault(EngramDefinition def) {
-        ENGRAMS.put(def.id(), def);
+    private static void addDefault(Map<Identifier, EngramDefinition> map, EngramDefinition def) {
+        map.put(def.id(), def);
     }
 
     public static void register() {
@@ -167,22 +172,23 @@ public final class EngramRegistry {
 
             @Override
             public void reload(ResourceManager manager) {
-                registerDefaults();
+                Map<Identifier, EngramDefinition> staged = buildDefaults();
                 Map<Identifier, Resource> resources = manager.findResources("engrams", path -> path.getPath().endsWith(".json"));
                 for (Map.Entry<Identifier, Resource> entry : resources.entrySet()) {
                     try (InputStreamReader reader = new InputStreamReader(entry.getValue().getInputStream(), StandardCharsets.UTF_8)) {
                         JsonObject json = JsonParser.parseReader(reader).getAsJsonObject();
                         EngramDefinition parsed = parseJson(entry.getKey(), json);
-                        ENGRAMS.put(parsed.id(), parsed);
+                        staged.put(parsed.id(), parsed);
                     } catch (Exception e) {
                         IronAndWyrmMod.LOGGER.error("Failed to parse engram resource {}", entry.getKey(), e);
                     }
                 }
-                if (!isAcyclic(ENGRAMS)) {
+                if (!isAcyclic(staged)) {
                     IronAndWyrmMod.LOGGER.error("Cycle detected in engram dependency graph! Reverting to built-in defaults.");
                     registerDefaults();
                 } else {
-                    IronAndWyrmMod.LOGGER.info("Loaded {} engram definitions", ENGRAMS.size());
+                    ENGRAMS = Collections.unmodifiableMap(staged);
+                    IronAndWyrmMod.LOGGER.info("Loaded {} engram definitions", staged.size());
                 }
             }
         });
@@ -195,9 +201,18 @@ public final class EngramRegistry {
             ? new Identifier(json.get("id").getAsString())
             : new Identifier(resourceId.getNamespace(), stripped);
         int tier = json.get("tier").getAsInt();
+        if (tier < 1) {
+            throw new IllegalArgumentException("tier must be >= 1 for engram " + id);
+        }
         EngramBranch branch = EngramBranch.fromId(json.get("branch").getAsString());
         int requiredLevel = json.get("required_level").getAsInt();
+        if (requiredLevel < 1) {
+            throw new IllegalArgumentException("required_level must be >= 1 for engram " + id);
+        }
         int pointCost = json.get("point_cost").getAsInt();
+        if (pointCost < 0) {
+            throw new IllegalArgumentException("point_cost must be >= 0 for engram " + id);
+        }
         List<Identifier> prereqs = new ArrayList<>();
         if (json.has("prerequisites")) {
             JsonArray arr = json.getAsJsonArray("prerequisites");

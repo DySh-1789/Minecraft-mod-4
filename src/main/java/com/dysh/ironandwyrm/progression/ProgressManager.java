@@ -28,11 +28,17 @@ public final class ProgressManager {
     }
 
     public static void awardXp(ServerPlayerEntity player, int baseAmount) {
-        int scaled = (int) Math.round(baseAmount * ModConfig.get().techXpMultiplier);
+        if (baseAmount <= 0) {
+            return;
+        }
+        int scaled = (int) Math.min(Integer.MAX_VALUE, Math.max(0L, Math.round((double) baseAmount * ModConfig.get().techXpMultiplier)));
         if (scaled <= 0) {
             return;
         }
         PlayerProgressData before = getProgress(player);
+        if (before.getTechLevel() >= PlayerProgressData.MAX_TECH_LEVEL && before.getTechXp() == 0) {
+            return;
+        }
         PlayerProgressData after = before.addXp(scaled);
         setProgress(player, after);
 

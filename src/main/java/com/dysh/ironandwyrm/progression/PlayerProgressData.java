@@ -70,12 +70,12 @@ public final class PlayerProgressData {
     }
 
     public PlayerProgressData addXp(int amount) {
-        if (amount <= 0) {
+        if (amount <= 0 || (this.techLevel >= MAX_TECH_LEVEL && this.techXp == 0)) {
             return this;
         }
         int level = this.techLevel;
-        int xp = this.techXp + amount;
-        int points = this.engramPoints;
+        long xp = (long) this.techXp + amount;
+        long points = this.engramPoints;
 
         while (level < MAX_TECH_LEVEL) {
             int needed = xpRequiredForNextLevel(level);
@@ -90,25 +90,36 @@ public final class PlayerProgressData {
         if (level >= MAX_TECH_LEVEL) {
             xp = 0;
         }
-        return new PlayerProgressData(level, xp, points, this.unlockedEngrams);
+        return new PlayerProgressData(
+            level,
+            (int) Math.min(Integer.MAX_VALUE, Math.max(0L, xp)),
+            (int) Math.min(Integer.MAX_VALUE, Math.max(0L, points)),
+            this.unlockedEngrams
+        );
     }
 
     public PlayerProgressData addEngramPoints(int delta) {
-        return new PlayerProgressData(this.techLevel, this.techXp, Math.max(0, this.engramPoints + delta), this.unlockedEngrams);
+        long safe = Math.max(0L, Math.min(Integer.MAX_VALUE, (long) this.engramPoints + delta));
+        return new PlayerProgressData(this.techLevel, this.techXp, (int) safe, this.unlockedEngrams);
     }
 
     public PlayerProgressData withUnlockedEngram(Identifier engramId, int pointCost) {
+        if (this.unlockedEngrams.contains(engramId)) {
+            return this;
+        }
+        int safeCost = Math.max(0, pointCost);
         Set<Identifier> updated = new LinkedHashSet<>(this.unlockedEngrams);
         updated.add(engramId);
         return new PlayerProgressData(
             this.techLevel,
             this.techXp,
-            Math.max(0, this.engramPoints - pointCost),
+            Math.max(0, this.engramPoints - safeCost),
             updated
         );
     }
 
     public PlayerProgressData resetEngrams(int refundPoints) {
-        return new PlayerProgressData(this.techLevel, this.techXp, this.engramPoints + Math.max(0, refundPoints), Set.of());
+        long safe = Math.min(Integer.MAX_VALUE, (long) this.engramPoints + Math.max(0, refundPoints));
+        return new PlayerProgressData(this.techLevel, this.techXp, (int) safe, Set.of());
     }
 }

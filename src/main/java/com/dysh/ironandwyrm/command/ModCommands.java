@@ -85,7 +85,7 @@ public final class ModCommands {
     }
 
     private static int addXp(ServerCommandSource src, ServerPlayerEntity player, int amount) {
-        int scaled = (int) Math.round(amount * ModConfig.get().techXpMultiplier);
+        int scaled = (int) Math.min(Integer.MAX_VALUE, Math.max(0L, Math.round((double) amount * ModConfig.get().techXpMultiplier)));
         ProgressManager.awardXp(player, amount);
         src.sendFeedback(() -> Text.literal("Added " + scaled + " scaled Tech XP (base " + amount + ") to " + player.getName().getString()), false);
         return 1;

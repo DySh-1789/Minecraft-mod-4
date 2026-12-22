@@ -88,7 +88,7 @@ public class ArcaneExoArmorItem extends ArmorItem {
             if (Boolean.TRUE.equals(REENTRANT_REMAINDER.get())) {
                 return true;
             }
-            if (!(entity instanceof ServerPlayerEntity player) || !Float.isFinite(amount) || amount <= 0.0f) {
+            if (!(entity instanceof ServerPlayerEntity player) || !player.isAlive() || !Float.isFinite(amount) || amount <= 0.0f) {
                 return true;
             }
             if (!shouldShieldAbsorb(source)) {
@@ -175,10 +175,13 @@ public class ArcaneExoArmorItem extends ArmorItem {
 
     public static int getEmpTicks(ItemStack chest) {
         NbtCompound nbt = chest.getNbt();
-        return nbt != null ? nbt.getInt(NBT_EMP_TICKS) : 0;
+        return nbt != null ? Math.max(0, nbt.getInt(NBT_EMP_TICKS)) : 0;
     }
 
     public static void applyEmp(PlayerEntity player, int ticks) {
+        if (ticks <= 0) {
+            return;
+        }
         ItemStack chest = player.getEquippedStack(EquipmentSlot.CHEST);
         if (chest.getItem() instanceof ArcaneExoArmorItem) {
             chest.getOrCreateNbt().putInt(NBT_EMP_TICKS, Math.max(getEmpTicks(chest), ticks));
@@ -203,10 +206,14 @@ public class ArcaneExoArmorItem extends ArmorItem {
         if (shield < 8.0f) {
             return;
         }
+        Vec3d rawLook = player.getRotationVec(1.0f);
+        if (!Double.isFinite(rawLook.x) || !Double.isFinite(rawLook.y) || !Double.isFinite(rawLook.z) || rawLook.lengthSquared() < 1e-6) {
+            return;
+        }
         setShield(chest, shield - 8.0f);
         DASH_LAST_TICK.put(player.getUuid(), now);
 
-        Vec3d look = player.getRotationVec(1.0f).normalize();
+        Vec3d look = rawLook.normalize();
         player.setVelocity(look.x * 1.45, Math.max(0.35, look.y * 0.9 + 0.35), look.z * 1.45);
         player.velocityModified = true;
         player.fallDistance = 0.0f;

@@ -48,7 +48,7 @@ public final class ModPackets {
     }
 
     private static boolean canAct(ServerPlayerEntity player) {
-        return player != null && player.isAlive() && !player.isRemoved() && !player.isSpectator();
+        return player != null && !player.isDisconnected() && player.isAlive() && !player.isRemoved() && !player.isSpectator();
     }
 
     private static boolean allowRate(Map<UUID, Long> map, ServerPlayerEntity player, long minIntervalTicks) {
@@ -74,7 +74,7 @@ public final class ModPackets {
 
         ServerPlayNetworking.registerGlobalReceiver(CraftStationRecipePacket.TYPE, (packet, player, responseSender) -> {
             MinecraftServer server = player.getServer();
-            if (server == null || packet.recipeId() == null) return;
+            if (server == null || packet.recipeId() == null || packet.stationPos() == null) return;
             server.execute(() -> {
                 if (!canAct(player) || !allowRate(LAST_CRAFT_TICK, player, 3L)) {
                     return;

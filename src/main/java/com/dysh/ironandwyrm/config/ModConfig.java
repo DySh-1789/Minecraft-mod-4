@@ -14,7 +14,7 @@ import java.nio.file.Path;
 
 public class ModConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static ModConfig instance = new ModConfig();
+    private static volatile ModConfig instance = new ModConfig();
     private static volatile boolean loaded = false;
 
     public boolean enableEngramLocks = true;
@@ -62,6 +62,9 @@ public class ModConfig {
     }
 
     public static ModConfig sanitize(ModConfig cfg) {
+        if (cfg == null) {
+            return new ModConfig();
+        }
         if (!Double.isFinite(cfg.firearmDamageMultiplier) || cfg.firearmDamageMultiplier < 0.05) {
             cfg.firearmDamageMultiplier = 1.0;
         } else {
@@ -80,7 +83,10 @@ public class ModConfig {
 
     public static void save(Path configPath) {
         try {
-            Files.createDirectories(configPath.getParent());
+            Path parent = configPath.getParent();
+            if (parent != null) {
+                Files.createDirectories(parent);
+            }
             try (Writer writer = Files.newBufferedWriter(configPath)) {
                 GSON.toJson(instance, writer);
             }

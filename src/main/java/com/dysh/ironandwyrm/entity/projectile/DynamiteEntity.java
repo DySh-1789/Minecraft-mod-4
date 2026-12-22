@@ -92,7 +92,7 @@ public class DynamiteEntity extends ThrownEntity {
                 for (BlockPos p : BlockPos.iterate(center.add(-2, -1, -2), center.add(2, 2, 2))) {
                     if (p.getSquaredDistance(center) <= 4.0 && serverWorld.isChunkLoaded(p)) {
                         BlockState state = serverWorld.getBlockState(p);
-                        if (!state.isAir() && !state.hasBlockEntity() && state.getBlock().getBlastResistance() < 60.0f) {
+                        if (!state.isAir() && !state.hasBlockEntity() && state.getHardness(serverWorld, p) >= 0.0f && state.getBlock().getBlastResistance() < 60.0f) {
                             serverWorld.breakBlock(p, serverWorld.random.nextFloat() < 0.4f, breaker);
                         }
                     }
@@ -106,6 +106,7 @@ public class DynamiteEntity extends ThrownEntity {
             }
             Map<Entity, DamageTargetPart> bestParts = new HashMap<>();
             Map<Entity, Double> bestPartDist = new HashMap<>();
+            Map<LivingEntity, Double> dragonCoreFallback = new HashMap<>();
 
             for (Entity e : serverWorld.getOtherEntities(this, box, ent -> ent instanceof LivingEntity || ent instanceof DamageTargetPart)) {
                 double dist = e.distanceTo(this);
@@ -118,9 +119,15 @@ public class DynamiteEntity extends ThrownEntity {
                         bestPartDist.put(owner, dist);
                         bestParts.put(owner, part);
                     }
-                } else if (e instanceof LivingEntity living && living.isAlive() && damaged.add(living)) {
-                    float scale = (float) Math.max(0.2, 1.0 - (dist / 4.8));
-                    living.damage(getDamageSources().explosion(this, getOwner()), baseDmg * scale);
+                } else if (e instanceof LivingEntity living && living.isAlive() && !damaged.contains(living)) {
+                    if (living instanceof com.dysh.ironandwyrm.entity.creature.dragon.AbstractDragonEntity dragon && dragon.hasActiveParts()) {
+                        dragonCoreFallback.put(living, dist);
+                        continue;
+                    }
+                    if (damaged.add(living)) {
+                        float scale = (float) Math.max(0.2, 1.0 - (dist / 4.8));
+                        living.damage(getDamageSources().explosion(this, getOwner()), baseDmg * scale);
+                    }
                 }
             }
             for (Map.Entry<Entity, DamageTargetPart> entry : bestParts.entrySet()) {
@@ -128,6 +135,12 @@ public class DynamiteEntity extends ThrownEntity {
                     double dist = bestPartDist.get(entry.getKey());
                     float scale = (float) Math.max(0.2, 1.0 - (dist / 4.8));
                     entry.getValue().applyPartDamage(getDamageSources().explosion(this, getOwner()), baseDmg * scale, 0.45f);
+                }
+            }
+            for (Map.Entry<LivingEntity, Double> entry : dragonCoreFallback.entrySet()) {
+                if (damaged.add(entry.getKey())) {
+                    float scale = (float) Math.max(0.2, 1.0 - (entry.getValue() / 4.8));
+                    entry.getKey().damage(getDamageSources().explosion(this, getOwner()), baseDmg * scale);
                 }
             }
         }

@@ -140,8 +140,9 @@ public class TerracedJigsawStructure extends Structure {
                 int sz = centerPos.getZ() + offsetsZ[i];
                 int sy = heights[i];
                 VerticalBlockSample column = generator.getColumnSample(sx, sz, world, noiseConfig);
-                BlockState atSurface = column.getState(sy);
-                BlockState belowSurface = column.getState(Math.max(world.getBottomY(), sy - 1));
+                int clampedY = Math.max(world.getBottomY(), Math.min(world.getTopY() - 1, sy));
+                BlockState atSurface = column.getState(clampedY);
+                BlockState belowSurface = column.getState(Math.max(world.getBottomY(), clampedY - 1));
                 if (!atSurface.getFluidState().isEmpty() || !belowSurface.getFluidState().isEmpty()) {
                     return false;
                 }

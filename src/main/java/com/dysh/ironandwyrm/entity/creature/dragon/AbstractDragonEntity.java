@@ -169,17 +169,35 @@ public abstract class AbstractDragonEntity extends HostileEntity implements GeoE
     public void tickMovement() {
         super.tickMovement();
         if (!this.getWorld().isClient) {
+            if (!this.isAlive()) {
+                discardParts();
+                this.bossBar.setPercent(0.0f);
+                return;
+            }
             if (this.homePos == null) {
                 this.homePos = this.getBlockPos();
             }
             ensurePartsSpawned();
             updatePartPositions();
-            runDragonAi((ServerWorld) this.getWorld());
-            this.bossBar.setPercent(this.getHealth() / this.getMaxHealth());
+            if (!this.isAiDisabled()) {
+                runDragonAi((ServerWorld) this.getWorld());
+            }
+            this.bossBar.setPercent(MathHelper.clamp(this.getHealth() / Math.max(1.0f, this.getMaxHealth()), 0.0f, 1.0f));
             this.bossBar.setName(this.getDisplayName());
         } else {
-            this.flapPhase += (getDragonState() == DragonState.GROUND_MELEE || getDragonState() == DragonState.PERCHED) ? 0.08f : 0.28f;
+            this.flapPhase = (this.flapPhase + ((getDragonState() == DragonState.GROUND_MELEE || getDragonState() == DragonState.PERCHED) ? 0.08f : 0.28f)) % MathHelper.TAU;
         }
+    }
+
+    private void discardParts() {
+        for (int i = 0; i < parts.length; i++) {
+            DragonPartEntity part = parts[i];
+            if (part != null && !part.isRemoved()) {
+                part.discard();
+            }
+            parts[i] = null;
+        }
+        this.partsInitialized = false;
     }
 
     private void ensurePartsSpawned() {
@@ -200,7 +218,7 @@ public abstract class AbstractDragonEntity extends HostileEntity implements GeoE
     }
 
     private void updatePartPositions() {
-        this.flapPhase += (getDragonState() == DragonState.GROUND_MELEE || getDragonState() == DragonState.PERCHED) ? 0.08f : 0.28f;
+        this.flapPhase = (this.flapPhase + ((getDragonState() == DragonState.GROUND_MELEE || getDragonState() == DragonState.PERCHED) ? 0.08f : 0.28f)) % MathHelper.TAU;
         DragonPartType[] types = DragonPartType.values();
         for (int i = 0; i < types.length; i++) {
             DragonPartEntity part = parts[i];
@@ -225,7 +243,9 @@ public abstract class AbstractDragonEntity extends HostileEntity implements GeoE
         if (this.breathCooldown > 0) this.breathCooldown--;
 
         LivingEntity target = this.getTarget();
-        if (target != null && (!target.isAlive() || target.isRemoved() || this.squaredDistanceTo(target) > 64.0 * 64.0)) {
+        if (target != null && (!target.isAlive() || target.isRemoved()
+            || (target instanceof PlayerEntity p && (p.isCreative() || p.isSpectator()))
+            || this.squaredDistanceTo(target) > 64.0 * 64.0)) {
             this.setTarget(null);
             target = null;
         }
@@ -262,13 +282,13 @@ public abstract class AbstractDragonEntity extends HostileEntity implements GeoE
                 steerToward(new Vec3d(homePos.getX() + 0.5, homePos.getY() + 14.0, homePos.getZ() + 0.5), 0.36);
                 return;
             }
-            if (this.isOnGround() && this.stateTicks < 200) {
-                setDragonState(DragonState.PERCHED);
+            DragonState currentState = getDragonState();
+            if (this.isOnGround() && currentState == DragonState.PERCHED && this.stateTicks < 200) {
                 this.setVelocity(this.getVelocity().multiply(0.8));
             } else {
-                boolean takingOff = getDragonState() == DragonState.PERCHED && this.isOnGround();
+                boolean takingOff = this.isOnGround();
                 setDragonState(DragonState.SOARING);
-                this.orbitAngle += 0.03f;
+                this.orbitAngle = (this.orbitAngle + 0.03f) % MathHelper.TAU;
                 int groundY = sw.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, getBlockPos().getX(), getBlockPos().getZ());
                 double vy = takingOff ? 0.45 : ((this.getY() < groundY + 7.0) ? 0.14 : Math.sin(age * 0.05) * 0.06);
                 double vx = Math.cos(orbitAngle) * 0.28;
@@ -291,7 +311,7 @@ public abstract class AbstractDragonEntity extends HostileEntity implements GeoE
 
         Vec3d targetPos = target.getPos();
         if (state == DragonState.SOARING) {
-            this.orbitAngle += 0.045f;
+            this.orbitAngle = (this.orbitAngle + 0.045f) % MathHelper.TAU;
             Vec3d desired = new Vec3d(
                 targetPos.x + Math.cos(orbitAngle) * 14.0,
                 targetPos.y + 9.5 + Math.sin(age * 0.06) * 2.0,
@@ -357,10 +377,12 @@ public abstract class AbstractDragonEntity extends HostileEntity implements GeoE
 
     private void faceTarget(Vec3d targetPos) {
         Vec3d delta = targetPos.subtract(this.getPos());
-        float targetYaw = (float) (MathHelper.atan2(-delta.x, delta.z) * (180.0 / Math.PI));
-        this.setYaw(MathHelper.lerpAngleDegrees(0.28f, this.getYaw(), targetYaw));
-        this.bodyYaw = this.getYaw();
-        this.headYaw = this.getYaw();
+        if (delta.horizontalLengthSquared() > 1e-4) {
+            float targetYaw = (float) (MathHelper.atan2(-delta.x, delta.z) * (180.0 / Math.PI));
+            this.setYaw(MathHelper.lerpAngleDegrees(0.28f, this.getYaw(), targetYaw));
+            this.bodyYaw = this.getYaw();
+            this.headYaw = this.getYaw();
+        }
         float targetPitch = (float) (-MathHelper.atan2(delta.y, delta.horizontalLength()) * (180.0 / Math.PI));
         this.setPitch(MathHelper.clamp(targetPitch, -45.0f, 45.0f));
     }
@@ -368,7 +390,8 @@ public abstract class AbstractDragonEntity extends HostileEntity implements GeoE
     private void fireBreathProjectile(ServerWorld sw, LivingEntity target) {
         DragonPartEntity head = parts[DragonPartType.HEAD.ordinal()];
         Vec3d origin = head != null ? head.getPos().add(0, 1.0, 0) : this.getEyePos();
-        Vec3d dir = target.getEyePos().subtract(origin).normalize();
+        Vec3d rawDir = target.getEyePos().subtract(origin);
+        Vec3d dir = rawDir.lengthSquared() >= 1e-6 ? rawDir.normalize() : this.getRotationVec(1.0f);
 
         DragonBreathEntity breath = new DragonBreathEntity(sw, this, getElement(), getBreathDamage());
         breath.setPosition(origin.x, origin.y, origin.z);
@@ -379,28 +402,34 @@ public abstract class AbstractDragonEntity extends HostileEntity implements GeoE
 
     private void performMeleeStrike(ServerWorld sw, LivingEntity target) {
         this.meleeCooldown = 28;
-        this.tryAttack(target);
-        Vec3d push = target.getPos().subtract(this.getPos()).normalize().multiply(0.95);
-        target.addVelocity(push.x, 0.45, push.z);
-        target.velocityModified = true;
-        sw.playSound(null, getBlockPos(), SoundEvents.ENTITY_ENDER_DRAGON_GROWL, SoundCategory.HOSTILE, 1.4f, 0.9f);
+        if (this.tryAttack(target)) {
+            Vec3d delta = target.getPos().subtract(this.getPos());
+            Vec3d push = (delta.lengthSquared() >= 1e-6 ? delta.normalize() : this.getRotationVec(1.0f)).multiply(0.95);
+            target.addVelocity(push.x, 0.45, push.z);
+            target.velocityModified = true;
+            sw.playSound(null, getBlockPos(), SoundEvents.ENTITY_ENDER_DRAGON_GROWL, SoundCategory.HOSTILE, 1.4f, 0.9f);
+        }
     }
 
     public boolean damageFromPart(DragonPartEntity part, DamageSource source, float incomingDamage, float armorPenetration, boolean alreadyArmorReduced) {
-        if (!this.isAlive() || this.getWorld().isClient) {
+        if (!this.isAlive() || this.isRemoved() || this.getWorld().isClient
+            || !Float.isFinite(incomingDamage) || incomingDamage <= 0.0f) {
             return false;
         }
         float finalDamage = incomingDamage;
         if (!alreadyArmorReduced) {
-            // Avoid double armor reduction: super.damage() will apply vanilla dragon armor unless source bypasses armor.
+            // Avoid double armor reduction: super.damage() applies vanilla dragon armor unless source bypasses armor.
             boolean bypassesArmor = source.isIn(net.minecraft.registry.tag.DamageTypeTags.BYPASSES_ARMOR);
             if (bypassesArmor) {
                 finalDamage = incomingDamage * part.getDamageMultiplier();
             } else {
-                float armorMult = part.getArmorMultiplier();
-                float ap = Math.max(0.0f, Math.min(1.0f, armorPenetration));
-                float effectiveArmorMult = armorMult + (1.0f - armorMult) * ap;
-                finalDamage = incomingDamage * part.getDamageMultiplier() * effectiveArmorMult;
+                double baseArmor = Math.max(0.0, this.getAttributeValue(EntityAttributes.GENERIC_ARMOR));
+                double ap = Float.isFinite(armorPenetration) ? Math.max(0.0, Math.min(1.0, armorPenetration)) : 0.0;
+                double baseFactor = 1.0 - Math.min(0.75, baseArmor * 0.028);
+                double partEffectiveArmor = Math.max(0.0, baseArmor * part.getArmorMultiplier() * (1.0 - ap));
+                double partFactor = 1.0 - Math.min(0.75, partEffectiveArmor * 0.028);
+                double armorRatio = baseFactor > 0.0 ? (partFactor / baseFactor) : 1.0;
+                finalDamage = (float) (incomingDamage * part.getDamageMultiplier() * armorRatio);
             }
         }
 
@@ -441,7 +470,7 @@ public abstract class AbstractDragonEntity extends HostileEntity implements GeoE
     protected void dropLoot(DamageSource damageSource, boolean causedByPlayer) {
         super.dropLoot(damageSource, causedByPlayer);
         int looting = (damageSource.getAttacker() instanceof LivingEntity attacker)
-            ? EnchantmentHelper.getLooting(attacker)
+            ? Math.max(0, EnchantmentHelper.getLooting(attacker))
             : 0;
         int scaleCount = 6 + this.random.nextInt(7) + this.random.nextInt(looting * 2 + 1);
         this.dropStack(new ItemStack(getScaleItem(), scaleCount));
@@ -465,11 +494,8 @@ public abstract class AbstractDragonEntity extends HostileEntity implements GeoE
     @Override
     public void remove(RemovalReason reason) {
         super.remove(reason);
-        for (DragonPartEntity part : parts) {
-            if (part != null && !part.isRemoved()) {
-                part.discard();
-            }
-        }
+        this.bossBar.clearPlayers();
+        discardParts();
     }
 
     @Override
@@ -492,15 +518,18 @@ public abstract class AbstractDragonEntity extends HostileEntity implements GeoE
     public void readCustomDataFromNbt(NbtCompound nbt) {
         super.readCustomDataFromNbt(nbt);
         if (nbt.contains("DragonState")) {
-            this.dataTracker.set(DRAGON_STATE, nbt.getByte("DragonState"));
+            this.dataTracker.set(DRAGON_STATE, DragonState.fromId(nbt.getByte("DragonState")).getId());
         }
-        this.groundedTicks = nbt.getInt("GroundedTicks");
-        this.wingDamageAccumulated = nbt.getFloat("WingDamage");
-        this.stateTicks = nbt.getInt("StateTicks");
-        this.meleeCooldown = nbt.getInt("MeleeCooldown");
-        this.breathCooldown = nbt.getInt("BreathCooldown");
-        this.orbitAngle = nbt.getFloat("OrbitAngle");
-        this.flapPhase = nbt.getFloat("FlapPhase");
+        this.groundedTicks = Math.max(0, nbt.getInt("GroundedTicks"));
+        float wd = nbt.getFloat("WingDamage");
+        this.wingDamageAccumulated = Float.isFinite(wd) ? Math.max(0.0f, wd) : 0.0f;
+        this.stateTicks = Math.max(0, nbt.getInt("StateTicks"));
+        this.meleeCooldown = Math.max(0, nbt.getInt("MeleeCooldown"));
+        this.breathCooldown = Math.max(0, nbt.getInt("BreathCooldown"));
+        float oa = nbt.getFloat("OrbitAngle");
+        this.orbitAngle = Float.isFinite(oa) ? (oa % MathHelper.TAU) : 0.0f;
+        float fp = nbt.getFloat("FlapPhase");
+        this.flapPhase = Float.isFinite(fp) ? (fp % MathHelper.TAU) : 0.0f;
         if (nbt.contains("HomePos")) {
             this.homePos = BlockPos.fromLong(nbt.getLong("HomePos"));
         }

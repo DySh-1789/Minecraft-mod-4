@@ -65,20 +65,26 @@ public class GriffinEntity extends HostileEntity implements GeoEntity {
     @Override
     public void tickMovement() {
         super.tickMovement();
-        if (this.getWorld().isClient) {
+        if (this.getWorld().isClient || !this.isAlive() || this.isAiDisabled()) {
             return;
         }
         if (this.swoopCooldown > 0) this.swoopCooldown--;
 
         int groundY = this.getWorld().getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, getBlockPos().getX(), getBlockPos().getZ());
         LivingEntity target = this.getTarget();
-        if (target == null || !target.isAlive()) {
-            this.orbitAngle += 0.04f;
+        if (target != null && (!target.isAlive() || target.isRemoved()
+            || (target instanceof PlayerEntity p && (p.isCreative() || p.isSpectator())))) {
+            this.setTarget(null);
+            target = null;
+        }
+        if (target == null) {
+            this.orbitAngle = (this.orbitAngle + 0.04f) % MathHelper.TAU;
             double lift = this.getY() < groundY + 4.5 ? 0.14 : Math.sin(age * 0.06) * 0.05;
             Vec3d patrol = new Vec3d(Math.cos(orbitAngle) * 0.2, lift, Math.sin(orbitAngle) * 0.2);
             this.setVelocity(patrol);
             this.setYaw((float) (MathHelper.atan2(-patrol.x, patrol.z) * (180.0 / Math.PI)));
             this.bodyYaw = this.getYaw();
+            this.headYaw = this.getYaw();
             return;
         }
 
@@ -92,7 +98,7 @@ public class GriffinEntity extends HostileEntity implements GeoEntity {
                 this.swoopCooldown = 65;
             }
         } else {
-            this.orbitAngle += 0.055f;
+            this.orbitAngle = (this.orbitAngle + 0.055f) % MathHelper.TAU;
             double orbitY = Math.max(target.getY() + 6.5, groundY + 5.0);
             goal = new Vec3d(
                 target.getX() + Math.cos(orbitAngle) * 10.0,
@@ -106,10 +112,12 @@ public class GriffinEntity extends HostileEntity implements GeoEntity {
         if (delta.lengthSquared() > 0.04) {
             Vec3d vel = this.getVelocity().lerp(delta.normalize().multiply(speed), 0.18);
             this.setVelocity(vel);
-            float yaw = (float) (MathHelper.atan2(-vel.x, vel.z) * (180.0 / Math.PI));
-            this.setYaw(MathHelper.lerpAngleDegrees(0.2f, this.getYaw(), yaw));
-            this.bodyYaw = this.getYaw();
-            this.headYaw = this.getYaw();
+            if (vel.horizontalLengthSquared() > 1e-4) {
+                float yaw = (float) (MathHelper.atan2(-vel.x, vel.z) * (180.0 / Math.PI));
+                this.setYaw(MathHelper.lerpAngleDegrees(0.2f, this.getYaw(), yaw));
+                this.bodyYaw = this.getYaw();
+                this.headYaw = this.getYaw();
+            }
         }
     }
 
@@ -123,8 +131,9 @@ public class GriffinEntity extends HostileEntity implements GeoEntity {
     @Override
     public void readCustomDataFromNbt(NbtCompound nbt) {
         super.readCustomDataFromNbt(nbt);
-        this.swoopCooldown = nbt.getInt("SwoopCooldown");
-        this.orbitAngle = nbt.getFloat("OrbitAngle");
+        this.swoopCooldown = Math.max(0, nbt.getInt("SwoopCooldown"));
+        float angle = nbt.getFloat("OrbitAngle");
+        this.orbitAngle = Float.isFinite(angle) ? (angle % MathHelper.TAU) : 0.0f;
     }
 
     @Override

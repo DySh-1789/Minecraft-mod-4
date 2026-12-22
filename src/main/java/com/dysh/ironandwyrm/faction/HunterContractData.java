@@ -25,6 +25,18 @@ public record HunterContractData(
         Codec.INT.fieldOf("reward_emeralds").forGetter(HunterContractData::rewardEmeralds)
     ).apply(instance, HunterContractData::new));
 
+    public HunterContractData {
+        targetId = targetId == null ? "" : targetId;
+        requiredCount = Math.max(0, requiredCount);
+        progressCount = Math.max(0, Math.min(requiredCount, progressCount));
+        rewardXp = Math.max(0, rewardXp);
+        rewardReputation = Math.max(0, rewardReputation);
+        rewardEmeralds = Math.max(0, rewardEmeralds);
+        if (requiredCount == 0 || targetId.isEmpty()) {
+            active = false;
+        }
+    }
+
     public static HunterContractData none() {
         return new HunterContractData(false, "", 0, 0, 0, 0, 0);
     }
@@ -38,6 +50,6 @@ public record HunterContractData(
     }
 
     public boolean isComplete() {
-        return active && progressCount >= requiredCount;
+        return active && requiredCount > 0 && progressCount >= requiredCount;
     }
 }

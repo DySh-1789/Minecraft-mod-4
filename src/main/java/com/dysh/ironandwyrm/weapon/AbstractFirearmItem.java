@@ -122,6 +122,9 @@ public class AbstractFirearmItem extends Item implements GeoItem {
 
     public static int countReserveAmmo(PlayerInventory inv, AmmoType ammoType) {
         Item target = Registries.ITEM.get(ammoType.getItemId());
+        if (target == net.minecraft.item.Items.AIR) {
+            return 0;
+        }
         int total = 0;
         for (int i = 0; i < inv.main.size(); i++) {
             ItemStack s = inv.main.get(i);
@@ -138,6 +141,9 @@ public class AbstractFirearmItem extends Item implements GeoItem {
 
     private static int consumeReserveAmmo(PlayerInventory inv, AmmoType ammoType, int needed) {
         Item target = Registries.ITEM.get(ammoType.getItemId());
+        if (target == net.minecraft.item.Items.AIR) {
+            return 0;
+        }
         int taken = 0;
         for (int i = 0; i < inv.main.size() && taken < needed; i++) {
             ItemStack s = inv.main.get(i);
@@ -210,7 +216,7 @@ public class AbstractFirearmItem extends Item implements GeoItem {
             }
         }
         long lastPlayer = PLAYER_LAST_SHOT.getOrDefault(player.getUuid(), Long.MIN_VALUE);
-        int prevCooldown = Math.min(20, PLAYER_LAST_COOLDOWN.getOrDefault(player.getUuid(), 0));
+        int prevCooldown = Math.max(0, PLAYER_LAST_COOLDOWN.getOrDefault(player.getUuid(), 0));
         if (lastPlayer != Long.MIN_VALUE && now >= lastPlayer && now - lastPlayer < prevCooldown) {
             return;
         }
@@ -223,6 +229,12 @@ public class AbstractFirearmItem extends Item implements GeoItem {
             return;
         }
 
+        Vec3d eyePos = player.getEyePos();
+        Vec3d rawLook = player.getRotationVec(1.0f);
+        if (!Double.isFinite(rawLook.x) || !Double.isFinite(rawLook.y) || !Double.isFinite(rawLook.z) || rawLook.lengthSquared() < 1e-6) {
+            return;
+        }
+
         stack.getOrCreateNbt().putLong(NBT_LAST_SHOT_TIME, now);
         PLAYER_LAST_SHOT.put(player.getUuid(), now);
         PLAYER_LAST_COOLDOWN.put(player.getUuid(), properties.fireRateTicks());
@@ -230,12 +242,15 @@ public class AbstractFirearmItem extends Item implements GeoItem {
             setAmmo(stack, ammo - 1, properties);
         }
 
-        Vec3d eyePos = player.getEyePos();
-        Vec3d look = player.getRotationVec(1.0f).normalize();
+        Vec3d look = rawLook.normalize();
         Vec3d desiredMuzzle = eyePos.add(look.multiply(0.75)).subtract(0, 0.1, 0);
-        // Prevent muzzle clipping through 1-block-thick walls
+        // Prevent muzzle clipping through 1-block-thick walls or overshooting point-blank targets
         BlockHitResult wallCheck = HitscanBallistics.raycastBlocks(world, eyePos, desiredMuzzle, player);
-        Vec3d muzzle = wallCheck.getType() == HitResult.Type.BLOCK ? eyePos : desiredMuzzle;
+        boolean pointBlankEntity = !world.getOtherEntities(player, new net.minecraft.util.math.Box(eyePos, desiredMuzzle).expand(0.2), e ->
+            !e.isSpectator() && e.isAlive() && e.canHit()
+                && (e instanceof net.minecraft.entity.LivingEntity || e instanceof com.dysh.ironandwyrm.weapon.ballistics.DamageTargetPart)
+        ).isEmpty();
+        Vec3d muzzle = (wallCheck.getType() == HitResult.Type.BLOCK || pointBlankEntity) ? eyePos : desiredMuzzle;
 
         boolean anyHit = false;
         boolean anyCrit = false;

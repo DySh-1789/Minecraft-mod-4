@@ -66,6 +66,9 @@ public final class HitscanBallistics {
     }
 
     public static ShotResult fire(ServerWorld world, ShotRequest req) {
+        if (req == null || req.origin() == null || req.direction() == null) {
+            return new ShotResult(false, false, Vec3d.ZERO);
+        }
         if (!Double.isFinite(req.origin().x) || !Double.isFinite(req.origin().y) || !Double.isFinite(req.origin().z)
             || !Double.isFinite(req.maxRange()) || req.maxRange() <= 0.0) {
             return new ShotResult(false, false, req.origin());
@@ -74,18 +77,20 @@ public final class HitscanBallistics {
         if (!Double.isFinite(lenSq) || lenSq < 1e-10) {
             return new ShotResult(false, false, req.origin());
         }
+        double safeMaxRange = Math.min(512.0, req.maxRange());
         Vec3d dir = req.direction().normalize();
-        Vec3d maxEnd = req.origin().add(dir.multiply(req.maxRange()));
+        Vec3d maxEnd = req.origin().add(dir.multiply(safeMaxRange));
 
         BlockHitResult blockHit = raycastBlocks(world, req.origin(), maxEnd, req.shooter());
         double maxDist = blockHit.getType() == HitResult.Type.BLOCK
             ? req.origin().distanceTo(blockHit.getPos())
-            : req.maxRange();
+            : safeMaxRange;
         Vec3d finalEnd = blockHit.getType() == HitResult.Type.BLOCK ? blockHit.getPos() : maxEnd;
 
         Box searchBox = new Box(req.origin(), maxEnd).expand(2.5);
         List<Entity> potential = world.getOtherEntities(req.shooter(), searchBox, entity ->
             !entity.isSpectator()
+                && entity.isAlive()
                 && entity.canHit()
                 && (entity instanceof LivingEntity || entity instanceof DamageTargetPart)
         );
@@ -120,7 +125,7 @@ public final class HitscanBallistics {
                 break;
             }
             Entity targetOwner = candidate.part() != null ? candidate.part().getOwnerEntity() : candidate.entity();
-            if (targetOwner == null || targetOwner == req.shooter() || damagedOwners.contains(targetOwner)) {
+            if (targetOwner == null || !targetOwner.isAlive() || targetOwner == req.shooter() || damagedOwners.contains(targetOwner)) {
                 continue;
             }
             // Prevent NPC friendly-fire (e.g. Human guards hitting citizens or allied Elves)

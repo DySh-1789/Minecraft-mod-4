@@ -56,10 +56,17 @@ public class OrcWarlordEntity extends AbstractFactionNpcEntity {
     public void tickMovement() {
         super.tickMovement();
         if (!this.getWorld().isClient && this.getWorld() instanceof ServerWorld sw) {
-            this.bossBar.setPercent(this.getHealth() / this.getMaxHealth());
-            if (getTarget() != null && --rallyCooldown <= 0) {
-                rallyCooldown = 220;
-                emitWarCry(sw);
+            if (!this.isAlive()) {
+                this.bossBar.setPercent(0.0f);
+                return;
+            }
+            this.bossBar.setPercent(net.minecraft.util.math.MathHelper.clamp(this.getHealth() / Math.max(1.0f, this.getMaxHealth()), 0.0f, 1.0f));
+            if (!this.isAiDisabled()) {
+                net.minecraft.entity.LivingEntity target = getTarget();
+                if (target != null && target.isAlive() && !target.isRemoved() && --rallyCooldown <= 0) {
+                    rallyCooldown = 220;
+                    emitWarCry(sw);
+                }
             }
         }
     }
@@ -101,6 +108,12 @@ public class OrcWarlordEntity extends AbstractFactionNpcEntity {
     public void onStoppedTrackingBy(ServerPlayerEntity player) {
         super.onStoppedTrackingBy(player);
         this.bossBar.removePlayer(player);
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        super.remove(reason);
+        this.bossBar.clearPlayers();
     }
 
     @Override

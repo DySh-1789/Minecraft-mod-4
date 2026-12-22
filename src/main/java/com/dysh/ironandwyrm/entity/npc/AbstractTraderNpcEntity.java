@@ -55,7 +55,7 @@ public abstract class AbstractTraderNpcEntity extends AbstractFactionNpcEntity i
 
     private void ensureOffersInitialized() {
         long now = this.getWorld().getTime();
-        if (this.offers == null) {
+        if (this.offers == null || this.offers.isEmpty()) {
             this.offers = new TradeOfferList();
             populateOffers(this.offers, 1.0f);
             this.lastRestockTick = now;
@@ -96,7 +96,7 @@ public abstract class AbstractTraderNpcEntity extends AbstractFactionNpcEntity i
         if (this.getWorld().isClient) {
             return ActionResult.SUCCESS;
         }
-        if (!(player instanceof ServerPlayerEntity sp)) {
+        if (!(player instanceof ServerPlayerEntity sp) || !this.isAlive()) {
             return ActionResult.PASS;
         }
         FactionRank rank = FactionManager.getRank(sp, getFaction());
@@ -108,7 +108,10 @@ public abstract class AbstractTraderNpcEntity extends AbstractFactionNpcEntity i
         if (sp.isSneaking() && handleSpecialInteract(sp)) {
             return ActionResult.CONSUME;
         }
-        if (this.customer == null && this.isAlive()) {
+        if (this.customer != null && (!this.customer.isAlive() || this.customer.isRemoved())) {
+            this.customer = null;
+        }
+        if (this.customer == null) {
             ensureOffersInitialized();
             applyRankPricing(this.offers, rank);
             this.setCustomer(sp);
@@ -206,5 +209,11 @@ public abstract class AbstractTraderNpcEntity extends AbstractFactionNpcEntity i
     public void onDeath(DamageSource damageSource) {
         this.setCustomer(null);
         super.onDeath(damageSource);
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        this.setCustomer(null);
+        super.remove(reason);
     }
 }

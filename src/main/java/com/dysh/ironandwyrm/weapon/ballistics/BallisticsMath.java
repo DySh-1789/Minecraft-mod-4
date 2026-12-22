@@ -38,7 +38,7 @@ public final class BallisticsMath {
         if (!Double.isFinite(result) || result <= 0.0) {
             return 0.0f;
         }
-        return (float) Math.max(0.5, result);
+        return (float) Math.min(Float.MAX_VALUE, Math.max(0.5, result));
     }
 
     /**
@@ -73,7 +73,7 @@ public final class BallisticsMath {
         if (!Double.isFinite(result) || result <= 0.0) {
             return 0.0f;
         }
-        return (float) Math.max(0.5, result);
+        return (float) Math.min(Float.MAX_VALUE, Math.max(0.5, result));
     }
 
     public static double computeFalloff(double distance, double effectiveRange, double maxRange) {

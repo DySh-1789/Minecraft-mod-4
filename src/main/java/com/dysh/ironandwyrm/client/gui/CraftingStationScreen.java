@@ -76,15 +76,17 @@ public class CraftingStationScreen extends HandledScreen<CraftingStationScreenHa
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        int listX = this.x + 8;
-        int listY = this.y + 20;
-        for (int row = 0; row < VISIBLE_ROWS; row++) {
-            int idx = scrollOffset + row;
-            if (idx >= recipes.size()) break;
-            int rowY = listY + row * 20;
-            if (mouseX >= listX && mouseX <= listX + 112 && mouseY >= rowY && mouseY <= rowY + 18) {
-                this.selectedIndex = idx;
-                return true;
+        if (button == 0) {
+            int listX = this.x + 8;
+            int listY = this.y + 20;
+            for (int row = 0; row < VISIBLE_ROWS; row++) {
+                int idx = scrollOffset + row;
+                if (idx >= recipes.size()) break;
+                int rowY = listY + row * 20;
+                if (mouseX >= listX && mouseX <= listX + 112 && mouseY >= rowY && mouseY <= rowY + 18) {
+                    this.selectedIndex = idx;
+                    return true;
+                }
             }
         }
         return super.mouseClicked(mouseX, mouseY, button);
@@ -112,9 +114,11 @@ public class CraftingStationScreen extends HandledScreen<CraftingStationScreenHa
             int barW = 64;
             int barH = 10;
             context.fill(barX, barY, barX + barW, barY + barH, 0xFF101318);
-            int filled = (int) ((double) this.handler.getFuel() / this.handler.getMaxFuel() * barW);
+            int maxFuel = this.handler.getMaxFuel();
+            int filled = maxFuel > 0 ? (int) ((double) this.handler.getFuel() / maxFuel * barW) : 0;
+            filled = Math.max(0, Math.min(barW, filled));
             int fuelColor = this.handler.getStationType().getMaxTier() >= 4 ? 0xFF8C52FF : 0xFFE38B29;
-            context.fill(barX, barY, barX + Math.min(barW, filled), barY + barH, fuelColor);
+            context.fill(barX, barY, barX + filled, barY + barH, fuelColor);
             context.drawBorder(barX, barY, barW, barH, 0xFF4E5B73);
         }
 
@@ -189,10 +193,12 @@ public class CraftingStationScreen extends HandledScreen<CraftingStationScreenHa
                 );
             }
 
-            this.craftButton.active = unlocked && hasFuel && hasAllIngredients;
-            this.craftButton.setMessage(unlocked
-                ? Text.translatable("screen.iron_and_wyrm.craft")
-                : Text.translatable("screen.iron_and_wyrm.engram_required"));
+            if (this.craftButton != null) {
+                this.craftButton.active = unlocked && hasFuel && hasAllIngredients;
+                this.craftButton.setMessage(unlocked
+                    ? Text.translatable("screen.iron_and_wyrm.craft")
+                    : Text.translatable("screen.iron_and_wyrm.engram_required"));
+            }
         } else if (this.craftButton != null) {
             this.craftButton.active = false;
         }

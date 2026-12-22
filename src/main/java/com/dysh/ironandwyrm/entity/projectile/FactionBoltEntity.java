@@ -127,7 +127,7 @@ public class FactionBoltEntity extends ThrownEntity {
         if (!this.getWorld().isClient) {
             Entity target = hitResult.getEntity();
             Entity owner = getOwner();
-            if (target == owner) {
+            if (owner != null && (target == owner || target.isPartOf(owner))) {
                 return;
             }
             FactionId resolvedFaction = this.shooterFaction != null
@@ -141,6 +141,10 @@ public class FactionBoltEntity extends ThrownEntity {
 
             if (target instanceof DamageTargetPart part) {
                 Entity partOwner = part.getOwnerEntity();
+                if (resolvedFaction != null && partOwner instanceof AbstractFactionNpcEntity hitNpc
+                    && !FactionDiplomacy.areEnemies(resolvedFaction, hitNpc.getFaction())) {
+                    return;
+                }
                 if (part.applyPartDamage(getDamageSources().indirectMagic(this, owner), damage, 0.4f)
                     && partOwner instanceof LivingEntity livingOwner) {
                     applyHexEffects(livingOwner);

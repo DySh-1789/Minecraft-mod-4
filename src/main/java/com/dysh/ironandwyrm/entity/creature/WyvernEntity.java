@@ -68,24 +68,30 @@ public class WyvernEntity extends HostileEntity implements GeoEntity {
     @Override
     public void tickMovement() {
         super.tickMovement();
-        if (this.getWorld().isClient || !(this.getWorld() instanceof ServerWorld sw)) {
+        if (this.getWorld().isClient || !(this.getWorld() instanceof ServerWorld sw) || !this.isAlive() || this.isAiDisabled()) {
             return;
         }
         if (this.spitCooldown > 0) this.spitCooldown--;
 
         int groundY = sw.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, getBlockPos().getX(), getBlockPos().getZ());
         LivingEntity target = this.getTarget();
-        if (target == null || !target.isAlive()) {
-            this.orbitAngle += 0.035f;
+        if (target != null && (!target.isAlive() || target.isRemoved()
+            || (target instanceof PlayerEntity p && (p.isCreative() || p.isSpectator())))) {
+            this.setTarget(null);
+            target = null;
+        }
+        if (target == null) {
+            this.orbitAngle = (this.orbitAngle + 0.035f) % MathHelper.TAU;
             double lift = this.getY() < groundY + 5.0 ? 0.14 : Math.sin(age * 0.05) * 0.05;
             Vec3d patrol = new Vec3d(Math.cos(orbitAngle) * 0.22, lift, Math.sin(orbitAngle) * 0.22);
             this.setVelocity(patrol);
             this.setYaw((float) (MathHelper.atan2(-patrol.x, patrol.z) * (180.0 / Math.PI)));
             this.bodyYaw = this.getYaw();
+            this.headYaw = this.getYaw();
             return;
         }
 
-        this.orbitAngle += 0.05f;
+        this.orbitAngle = (this.orbitAngle + 0.05f) % MathHelper.TAU;
         double orbitY = Math.max(target.getY() + 6.0 + Math.sin(age * 0.07) * 1.5, groundY + 4.5);
         Vec3d goal = new Vec3d(
             target.getX() + Math.cos(orbitAngle) * 11.5,
@@ -98,15 +104,17 @@ public class WyvernEntity extends HostileEntity implements GeoEntity {
             this.setVelocity(vel);
         }
         Vec3d look = target.getEyePos().subtract(this.getEyePos());
-        float yaw = (float) (MathHelper.atan2(-look.x, look.z) * (180.0 / Math.PI));
-        this.setYaw(MathHelper.lerpAngleDegrees(0.24f, this.getYaw(), yaw));
-        this.bodyYaw = this.getYaw();
-        this.headYaw = this.getYaw();
+        if (look.horizontalLengthSquared() > 1e-4) {
+            float yaw = (float) (MathHelper.atan2(-look.x, look.z) * (180.0 / Math.PI));
+            this.setYaw(MathHelper.lerpAngleDegrees(0.24f, this.getYaw(), yaw));
+            this.bodyYaw = this.getYaw();
+            this.headYaw = this.getYaw();
+        }
 
         if (this.spitCooldown <= 0 && this.squaredDistanceTo(target) < 34.0 * 34.0 && this.canSee(target)) {
             WyvernVenomEntity venom = new WyvernVenomEntity(sw, this, 8.0f);
             venom.setPosition(this.getX(), this.getEyeY(), this.getZ());
-            Vec3d dir = look.normalize();
+            Vec3d dir = look.lengthSquared() >= 1e-6 ? look.normalize() : this.getRotationVec(1.0f);
             venom.setVelocity(dir.x, dir.y + 0.08, dir.z, 1.4f, 3.0f);
             sw.spawnEntity(venom);
             sw.playSound(null, getBlockPos(), SoundEvents.ENTITY_LLAMA_SPIT, SoundCategory.HOSTILE, 1.2f, 0.7f);
@@ -124,8 +132,9 @@ public class WyvernEntity extends HostileEntity implements GeoEntity {
     @Override
     public void readCustomDataFromNbt(NbtCompound nbt) {
         super.readCustomDataFromNbt(nbt);
-        this.spitCooldown = nbt.getInt("SpitCooldown");
-        this.orbitAngle = nbt.getFloat("OrbitAngle");
+        this.spitCooldown = Math.max(0, nbt.getInt("SpitCooldown"));
+        float angle = nbt.getFloat("OrbitAngle");
+        this.orbitAngle = Float.isFinite(angle) ? (angle % MathHelper.TAU) : 0.0f;
     }
 
     @Override

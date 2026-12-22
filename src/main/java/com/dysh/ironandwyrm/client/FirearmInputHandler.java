@@ -13,6 +13,7 @@ import net.minecraft.item.ItemStack;
 public final class FirearmInputHandler {
     private static boolean wasAttackDown = false;
     private static net.minecraft.item.Item lastMainItem = null;
+    private static int lastSelectedSlot = -1;
 
     private FirearmInputHandler() {
     }
@@ -25,14 +26,20 @@ public final class FirearmInputHandler {
                 FirearmClientState.burstShotsRemaining = 0;
                 FirearmClientState.burstCooldown = 0;
                 wasAttackDown = false;
+                if (client.player == null) {
+                    lastMainItem = null;
+                    lastSelectedSlot = -1;
+                }
                 return;
             }
 
+            int selectedSlot = client.player.getInventory().selectedSlot;
             ItemStack main = client.player.getMainHandStack();
-            if (main.getItem() != lastMainItem) {
+            if (main.getItem() != lastMainItem || selectedSlot != lastSelectedSlot) {
                 FirearmClientState.burstShotsRemaining = 0;
                 FirearmClientState.burstCooldown = 0;
                 lastMainItem = main.getItem();
+                lastSelectedSlot = selectedSlot;
             }
             if (!(main.getItem() instanceof AbstractFirearmItem firearm)) {
                 FirearmClientState.isAiming = false;
@@ -50,6 +57,11 @@ public final class FirearmInputHandler {
                 FirearmClientState.burstShotsRemaining = 0;
                 wasAttackDown = attackDown;
                 return;
+            }
+
+            if (mode != FireMode.BURST) {
+                FirearmClientState.burstShotsRemaining = 0;
+                FirearmClientState.burstCooldown = 0;
             }
 
             // Continue ongoing burst without being reset by extra clicks

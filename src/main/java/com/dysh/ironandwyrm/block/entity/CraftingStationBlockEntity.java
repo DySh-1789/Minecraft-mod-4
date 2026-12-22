@@ -57,7 +57,7 @@ public class CraftingStationBlockEntity extends BlockEntity implements ExtendedS
         @Override
         public void set(int index, int value) {
             if (index == 0) {
-                fuel = value;
+                fuel = Math.max(0, Math.min(getStationType().getMaxFuel(), value));
             }
         }
 
@@ -92,7 +92,7 @@ public class CraftingStationBlockEntity extends BlockEntity implements ExtendedS
             return;
         }
         int fuelValue = getFuelValue(type, fuelStack.getItem());
-        if (fuelValue > 0 && be.fuel + fuelValue <= type.getMaxFuel()) {
+        if (fuelValue > 0 && be.fuel >= 0 && fuelValue <= type.getMaxFuel() - be.fuel) {
             fuelStack.decrement(1);
             be.fuel += fuelValue;
             be.markDirty();
@@ -123,6 +123,9 @@ public class CraftingStationBlockEntity extends BlockEntity implements ExtendedS
     }
 
     public boolean tryCraft(ServerPlayerEntity player, Identifier recipeId) {
+        if (!player.isAlive() || player.isRemoved() || !canPlayerUse(player)) {
+            return false;
+        }
         Optional<StationRecipe> optional = StationRecipeManager.get(recipeId);
         if (optional.isEmpty()) {
             return false;
@@ -139,10 +142,19 @@ public class CraftingStationBlockEntity extends BlockEntity implements ExtendedS
             return false;
         }
 
-        PlayerInventory playerInv = player.getInventory();
+        // Aggregate duplicate ingredients so a recipe listing the same item twice cannot shortchange consumption
+        java.util.Map<Item, Long> requiredItems = new java.util.LinkedHashMap<>();
         for (StationRecipe.IngredientEntry ingredient : recipe.ingredients()) {
             Item item = Registries.ITEM.get(ingredient.itemId());
-            if (item == Items.AIR || countMainItem(playerInv, item) < ingredient.count()) {
+            if (item == Items.AIR) {
+                return false;
+            }
+            requiredItems.merge(item, (long) ingredient.count(), Long::sum);
+        }
+
+        PlayerInventory playerInv = player.getInventory();
+        for (java.util.Map.Entry<Item, Long> req : requiredItems.entrySet()) {
+            if (countMainItem(playerInv, req.getKey()) < req.getValue()) {
                 return false;
             }
         }
@@ -153,8 +165,8 @@ public class CraftingStationBlockEntity extends BlockEntity implements ExtendedS
         }
 
         // Consume ingredients ONLY from main inventory (never armor/offhand slots!)
-        for (StationRecipe.IngredientEntry ingredient : recipe.ingredients()) {
-            consumeMainItem(playerInv, Registries.ITEM.get(ingredient.itemId()), ingredient.count());
+        for (java.util.Map.Entry<Item, Long> req : requiredItems.entrySet()) {
+            consumeMainItem(playerInv, req.getKey(), req.getValue().intValue());
         }
         if (type.usesFuel() && recipe.fuelCost() > 0) {
             this.fuel -= recipe.fuelCost();
@@ -222,7 +234,7 @@ public class CraftingStationBlockEntity extends BlockEntity implements ExtendedS
         super.readNbt(nbt);
         inventory.clear();
         Inventories.readNbt(nbt, inventory);
-        fuel = nbt.getInt("Fuel");
+        fuel = Math.max(0, Math.min(getStationType().getMaxFuel(), nbt.getInt("Fuel")));
     }
 
     @Override
@@ -250,17 +262,17 @@ public class CraftingStationBlockEntity extends BlockEntity implements ExtendedS
 
     @Override
     public boolean canInsert(int slot, ItemStack stack, @Nullable Direction dir) {
-        return getStationType().usesFuel() && getFuelValue(getStationType(), stack.getItem()) > 0;
+        return slot == FUEL_SLOT && getStationType().usesFuel() && getFuelValue(getStationType(), stack.getItem()) > 0;
     }
 
     @Override
     public boolean canExtract(int slot, ItemStack stack, Direction dir) {
-        return getStationType().usesFuel();
+        return slot == FUEL_SLOT && getStationType().usesFuel();
     }
 
     @Override
     public boolean isValid(int slot, ItemStack stack) {
-        return getStationType().usesFuel() && getFuelValue(getStationType(), stack.getItem()) > 0;
+        return slot == FUEL_SLOT && getStationType().usesFuel() && getFuelValue(getStationType(), stack.getItem()) > 0;
     }
 
     @Override

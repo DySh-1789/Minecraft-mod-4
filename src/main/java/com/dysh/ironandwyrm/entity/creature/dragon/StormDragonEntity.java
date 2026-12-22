@@ -91,7 +91,7 @@ public class StormDragonEntity extends AbstractDragonEntity {
     public void readCustomDataFromNbt(NbtCompound nbt) {
         super.readCustomDataFromNbt(nbt);
         if (nbt.contains("EmpTimer")) {
-            empTimer = Math.max(1, nbt.getInt("EmpTimer"));
+            empTimer = Math.max(1, Math.min(EMP_PULSE_INTERVAL, nbt.getInt("EmpTimer")));
         }
     }
 }

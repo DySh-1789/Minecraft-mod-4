@@ -49,6 +49,10 @@ public final class HunterContractManager {
         }
         HunterContractData current = getContract(player);
         if (current.active()) {
+            if (current.isComplete()) {
+                completeContract(player, current);
+                return;
+            }
             player.sendMessage(Text.translatable(
                 "message.iron_and_wyrm.contract_status",
                 targetDisplayName(current.targetId()),
@@ -85,24 +89,7 @@ public final class HunterContractManager {
         }
         HunterContractData next = current.withIncrementedProgress();
         if (next.isComplete()) {
-            player.setAttached(ModAttachments.HUNTER_CONTRACT, HunterContractData.none());
-            ProgressManager.awardXp(player, next.rewardXp());
-            int elfBonus = next.rewardReputation() / 3;
-            FactionManager.addReputation(player, FactionId.HUMANS, next.rewardReputation());
-            FactionManager.addReputation(player, FactionId.ELVES, elfBonus);
-            ItemStack reward = new ItemStack(Items.EMERALD, next.rewardEmeralds());
-            if (!player.getInventory().insertStack(reward)) {
-                player.dropItem(reward, false);
-            }
-            player.sendMessage(Text.translatable(
-                "message.iron_and_wyrm.contract_complete",
-                targetDisplayName(next.targetId()),
-                next.rewardEmeralds(),
-                next.rewardReputation(),
-                elfBonus
-            ), false);
-            player.getWorld().playSound(null, player.getBlockPos(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE,
-                SoundCategory.PLAYERS, 0.85f, 1.1f);
+            completeContract(player, next);
         } else {
             player.setAttached(ModAttachments.HUNTER_CONTRACT, next);
             player.sendMessage(Text.translatable(
@@ -112,6 +99,32 @@ public final class HunterContractManager {
                 next.requiredCount()
             ), true);
         }
+    }
+
+    private static void completeContract(ServerPlayerEntity player, HunterContractData contract) {
+        player.setAttached(ModAttachments.HUNTER_CONTRACT, HunterContractData.none());
+        ProgressManager.awardXp(player, contract.rewardXp());
+        int elfBonus = contract.rewardReputation() / 3;
+        FactionManager.addReputation(player, FactionId.HUMANS, contract.rewardReputation());
+        FactionManager.addReputation(player, FactionId.ELVES, elfBonus);
+        int remainingEmeralds = contract.rewardEmeralds();
+        while (remainingEmeralds > 0) {
+            int batch = Math.min(64, remainingEmeralds);
+            remainingEmeralds -= batch;
+            ItemStack reward = new ItemStack(Items.EMERALD, batch);
+            if (!player.getInventory().insertStack(reward)) {
+                player.dropItem(reward, false);
+            }
+        }
+        player.sendMessage(Text.translatable(
+            "message.iron_and_wyrm.contract_complete",
+            targetDisplayName(contract.targetId()),
+            contract.rewardEmeralds(),
+            contract.rewardReputation(),
+            elfBonus
+        ), false);
+        player.getWorld().playSound(null, player.getBlockPos(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE,
+            SoundCategory.PLAYERS, 0.85f, 1.1f);
     }
 
     private static Text targetDisplayName(String entityId) {

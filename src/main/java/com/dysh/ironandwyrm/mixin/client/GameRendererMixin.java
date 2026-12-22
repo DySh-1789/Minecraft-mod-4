@@ -27,7 +27,10 @@ public abstract class GameRendererMixin {
         if (stack.getItem() instanceof AbstractFirearmItem firearm) {
             double baseFov = cir.getReturnValue();
             float targetMult = firearm.getProperties().adsFovMultiplier();
-            double zoomMult = 1.0 - (1.0 - targetMult) * ads;
+            if (!Float.isFinite(targetMult)) {
+                return;
+            }
+            double zoomMult = Math.max(0.1, Math.min(1.5, 1.0 - (1.0 - targetMult) * ads));
             cir.setReturnValue(baseFov * zoomMult);
         }
     }

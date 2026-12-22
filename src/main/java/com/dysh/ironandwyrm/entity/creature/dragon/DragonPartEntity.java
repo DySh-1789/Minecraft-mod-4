@@ -162,10 +162,11 @@ public class DragonPartEntity extends Entity implements DamageTargetPart {
 
     @Override
     public boolean isInvulnerableTo(DamageSource source) {
-        if (source.isIn(DamageTypeTags.IS_FALL) || (this.owner != null && source.getAttacker() == this.owner)) {
+        Entity ownerEntity = getOwnerEntity();
+        if (source.isIn(DamageTypeTags.IS_FALL) || (ownerEntity != null && source.getAttacker() == ownerEntity)) {
             return true;
         }
-        if (this.owner != null && source.getName().equals("inWall")) {
+        if (ownerEntity != null && source.isOf(net.minecraft.entity.damage.DamageTypes.IN_WALL)) {
             return true;
         }
         return super.isInvulnerableTo(source);

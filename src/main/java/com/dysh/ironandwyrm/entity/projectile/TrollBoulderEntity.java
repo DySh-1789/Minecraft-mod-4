@@ -78,10 +78,11 @@ public class TrollBoulderEntity extends ThrownEntity {
         if (!this.getWorld().isClient) {
             Entity target = hitResult.getEntity();
             if (target != getOwner() && !(target instanceof MountainTrollEntity)) {
-                target.damage(getDamageSources().thrown(this, getOwner()), damage);
-                Vec3d knock = this.getVelocity().normalize().multiply(0.95);
-                target.addVelocity(knock.x, 0.35, knock.z);
-                target.velocityModified = true;
+                if (target.damage(getDamageSources().thrown(this, getOwner()), damage)) {
+                    Vec3d knock = this.getVelocity().normalize().multiply(0.95);
+                    target.addVelocity(knock.x, 0.35, knock.z);
+                    target.velocityModified = true;
+                }
                 shatter(target);
             }
         }

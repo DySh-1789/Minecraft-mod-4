@@ -34,12 +34,13 @@ public class FactionBoltRenderer extends EntityRenderer<FactionBoltEntity> {
         matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees((entity.age + tickDelta) * 18.0f));
 
         VertexConsumer vc = vertexConsumers.getBuffer(RenderLayer.getEntityTranslucent(GLOW_TEX));
-        Matrix4f m = matrices.peek().getPositionMatrix();
+        MatrixStack.Entry entry = matrices.peek();
+        Matrix4f m = entry.getPositionMatrix();
         float s = 0.28f;
-        vc.vertex(m, 0, -s, 0).color(r, g, b, 0.78f).texture(0, 1).overlay(OverlayTexture.DEFAULT_UV).light(15728880).normal(0, 0, 1).next();
-        vc.vertex(m, s, 0, 0).color(r, g, b, 0.78f).texture(1, 1).overlay(OverlayTexture.DEFAULT_UV).light(15728880).normal(0, 0, 1).next();
-        vc.vertex(m, 0, s, 0).color(r, g, b, 0.78f).texture(1, 0).overlay(OverlayTexture.DEFAULT_UV).light(15728880).normal(0, 0, 1).next();
-        vc.vertex(m, -s, 0, 0).color(r, g, b, 0.78f).texture(0, 0).overlay(OverlayTexture.DEFAULT_UV).light(15728880).normal(0, 0, 1).next();
+        vc.vertex(m, 0, -s, 0).color(r, g, b, 0.78f).texture(0, 1).overlay(OverlayTexture.DEFAULT_UV).light(15728880).normal(entry.getNormalMatrix(), 0, 0, 1).next();
+        vc.vertex(m, s, 0, 0).color(r, g, b, 0.78f).texture(1, 1).overlay(OverlayTexture.DEFAULT_UV).light(15728880).normal(entry.getNormalMatrix(), 0, 0, 1).next();
+        vc.vertex(m, 0, s, 0).color(r, g, b, 0.78f).texture(1, 0).overlay(OverlayTexture.DEFAULT_UV).light(15728880).normal(entry.getNormalMatrix(), 0, 0, 1).next();
+        vc.vertex(m, -s, 0, 0).color(r, g, b, 0.78f).texture(0, 0).overlay(OverlayTexture.DEFAULT_UV).light(15728880).normal(entry.getNormalMatrix(), 0, 0, 1).next();
         matrices.pop();
         super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light);
     }

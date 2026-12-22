@@ -49,7 +49,8 @@ public class HumanGuardEntity extends AbstractFactionNpcEntity implements Ranged
         if (HitscanBallistics.raycastBlocks(sw, origin, aim, this).getType() != HitResult.Type.MISS) {
             return;
         }
-        Vec3d dir = aim.subtract(origin).normalize();
+        Vec3d rawDir = aim.subtract(origin);
+        Vec3d dir = rawDir.lengthSquared() >= 1e-6 ? rawDir.normalize() : this.getRotationVec(1.0f);
         HitscanBallistics.fire(sw, new HitscanBallistics.ShotRequest(
             origin.add(dir.multiply(0.5)),
             dir,

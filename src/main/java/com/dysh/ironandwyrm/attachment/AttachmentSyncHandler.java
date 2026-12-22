@@ -17,7 +17,12 @@ public final class AttachmentSyncHandler {
 
     public static void register() {
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
-            server.execute(() -> syncAll(handler.getPlayer()))
+            server.execute(() -> {
+                ServerPlayerEntity player = handler.getPlayer();
+                if (player != null && !player.isDisconnected()) {
+                    syncAll(player);
+                }
+            })
         );
 
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) ->

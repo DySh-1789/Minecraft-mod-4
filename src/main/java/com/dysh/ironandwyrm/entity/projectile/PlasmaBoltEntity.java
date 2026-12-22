@@ -97,7 +97,8 @@ public class PlasmaBoltEntity extends ThrownEntity {
         super.onEntityHit(hitResult);
         if (!this.getWorld().isClient) {
             Entity target = hitResult.getEntity();
-            if (target == getOwner()) {
+            Entity shooter = getOwner();
+            if (shooter != null && (target == shooter || target.isPartOf(shooter))) {
                 return;
             }
             Entity ownerTarget = target;
@@ -105,11 +106,11 @@ public class PlasmaBoltEntity extends ThrownEntity {
             if (target instanceof DamageTargetPart part) {
                 ownerTarget = part.getOwnerEntity();
                 float finalDmg = ownerTarget != null ? applyDragonBonus(ownerTarget, dmg) : dmg;
-                if (part.applyPartDamage(getDamageSources().indirectMagic(this, getOwner()), finalDmg, 0.80f) && ownerTarget != null) {
+                if (part.applyPartDamage(getDamageSources().indirectMagic(this, shooter), finalDmg, 0.80f) && ownerTarget != null) {
                     ownerTarget.setOnFireFor(5);
                 }
             } else {
-                if (target.damage(getDamageSources().indirectMagic(this, getOwner()), applyDragonBonus(target, dmg))) {
+                if (target.damage(getDamageSources().indirectMagic(this, shooter), applyDragonBonus(target, dmg))) {
                     target.setOnFireFor(5);
                 }
             }
@@ -139,6 +140,7 @@ public class PlasmaBoltEntity extends ThrownEntity {
 
             Map<Entity, DamageTargetPart> bestParts = new HashMap<>();
             Map<Entity, Double> bestPartDist = new HashMap<>();
+            Map<LivingEntity, Double> dragonCoreFallback = new HashMap<>();
 
             for (Entity e : serverWorld.getOtherEntities(this, box, ent -> ent instanceof LivingEntity || ent instanceof DamageTargetPart)) {
                 double dist = e.distanceTo(this);
@@ -152,6 +154,10 @@ public class PlasmaBoltEntity extends ThrownEntity {
                         bestParts.put(owner, part);
                     }
                 } else if (e instanceof LivingEntity living && living.isAlive() && !damagedOwners.contains(living)) {
+                    if (living instanceof com.dysh.ironandwyrm.entity.creature.dragon.AbstractDragonEntity dragon && dragon.hasActiveParts()) {
+                        dragonCoreFallback.put(living, dist);
+                        continue;
+                    }
                     float scale = (float) Math.max(0.25, 1.0 - (dist / 5.0));
                     if (living.damage(getDamageSources().indirectMagic(this, getOwner()), applyDragonBonus(living, aoeDmg * scale))) {
                         living.setOnFireFor(4);
@@ -165,6 +171,15 @@ public class PlasmaBoltEntity extends ThrownEntity {
                     float scale = (float) Math.max(0.25, 1.0 - (dist / 5.0));
                     if (entry.getValue().applyPartDamage(getDamageSources().indirectMagic(this, getOwner()),
                         applyDragonBonus(entry.getKey(), aoeDmg * scale), 0.80f)) {
+                        entry.getKey().setOnFireFor(4);
+                    }
+                }
+            }
+            for (Map.Entry<LivingEntity, Double> entry : dragonCoreFallback.entrySet()) {
+                if (damagedOwners.add(entry.getKey())) {
+                    float scale = (float) Math.max(0.25, 1.0 - (entry.getValue() / 5.0));
+                    if (entry.getKey().damage(getDamageSources().indirectMagic(this, getOwner()),
+                        applyDragonBonus(entry.getKey(), aoeDmg * scale))) {
                         entry.getKey().setOnFireFor(4);
                     }
                 }

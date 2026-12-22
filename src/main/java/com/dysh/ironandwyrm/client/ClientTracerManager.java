@@ -41,6 +41,10 @@ public final class ClientTracerManager {
     }
 
     public static void addTracer(double sx, double sy, double sz, double ex, double ey, double ez, int colorArgb, boolean impactBlock) {
+        if (!Double.isFinite(sx) || !Double.isFinite(sy) || !Double.isFinite(sz)
+            || !Double.isFinite(ex) || !Double.isFinite(ey) || !Double.isFinite(ez)) {
+            return;
+        }
         synchronized (TRACERS) {
             if (TRACERS.size() >= MAX_TRACERS) {
                 TRACERS.remove(0);
@@ -59,6 +63,10 @@ public final class ClientTracerManager {
 
     public static void register() {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (client.world == null) {
+                clear();
+                return;
+            }
             if (client.isPaused()) {
                 return;
             }
@@ -84,7 +92,8 @@ public final class ClientTracerManager {
         }
         Vec3d cam = context.camera().getPos();
         VertexConsumer lineBuffer = consumers.getBuffer(RenderLayer.getLines());
-        Matrix4f mat = matrices.peek().getPositionMatrix();
+        MatrixStack.Entry entry = matrices.peek();
+        Matrix4f mat = entry.getPositionMatrix();
 
         synchronized (TRACERS) {
             for (TracerInstance tracer : TRACERS) {
@@ -104,11 +113,11 @@ public final class ClientTracerManager {
                 float dy = ey - sy;
                 float dz = ez - sz;
                 float len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
-                if (len < 0.001f) continue;
+                if (!Float.isFinite(len) || len < 0.001f) continue;
                 dx /= len; dy /= len; dz /= len;
 
-                lineBuffer.vertex(mat, sx, sy, sz).color(r, g, b, alpha * 0.6f).normal(dx, dy, dz).next();
-                lineBuffer.vertex(mat, ex, ey, ez).color(r, g, b, alpha).normal(dx, dy, dz).next();
+                lineBuffer.vertex(mat, sx, sy, sz).color(r, g, b, alpha * 0.6f).normal(entry.getNormalMatrix(), dx, dy, dz).next();
+                lineBuffer.vertex(mat, ex, ey, ez).color(r, g, b, alpha).normal(entry.getNormalMatrix(), dx, dy, dz).next();
             }
         }
     }

@@ -80,7 +80,7 @@ public class DragonBreathEntity extends ThrownEntity {
     protected void readCustomDataFromNbt(NbtCompound nbt) {
         super.readCustomDataFromNbt(nbt);
         if (nbt.contains("Element")) {
-            this.dataTracker.set(ELEMENT, nbt.getByte("Element"));
+            this.dataTracker.set(ELEMENT, DragonElement.fromId(nbt.getByte("Element")).getId());
         }
         if (nbt.contains("BreathDamage")) {
             float d = nbt.getFloat("BreathDamage");
@@ -119,7 +119,13 @@ public class DragonBreathEntity extends ThrownEntity {
             Entity owner = getOwner();
             if (owner == null || (target != owner && !target.isPartOf(owner))) {
                 Entity directHit = null;
-                if (target instanceof LivingEntity living) {
+                if (target instanceof com.dysh.ironandwyrm.weapon.ballistics.DamageTargetPart part) {
+                    Entity partOwner = part.getOwnerEntity();
+                    if (partOwner != null && partOwner != owner) {
+                        applyElementEffectToPart(part, partOwner, damage);
+                        directHit = partOwner;
+                    }
+                } else if (target instanceof LivingEntity living) {
                     applyElementEffect(living, damage);
                     directHit = living;
                 }
@@ -142,6 +148,23 @@ public class DragonBreathEntity extends ThrownEntity {
             return new DamageSource(entry.get(), this, getOwner());
         }
         return getDamageSources().indirectMagic(this, getOwner());
+    }
+
+    private void applyElementEffectToPart(com.dysh.ironandwyrm.weapon.ballistics.DamageTargetPart part, Entity partOwner, float amount) {
+        DragonElement el = getElement();
+        if (el == DragonElement.FIRE) {
+            if (part.applyPartDamage(createAttributedSource(DamageTypes.ON_FIRE), amount, 0.25f)) {
+                partOwner.setOnFireFor(5);
+            }
+        } else if (el == DragonElement.ICE) {
+            if (part.applyPartDamage(createAttributedSource(DamageTypes.FREEZE), amount, 0.25f)
+                && partOwner instanceof LivingEntity living) {
+                living.setFrozenTicks(Math.min(260, living.getFrozenTicks() + 120));
+                living.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 90, 1));
+            }
+        } else {
+            part.applyPartDamage(createAttributedSource(DamageTypes.LIGHTNING_BOLT), amount, 0.35f);
+        }
     }
 
     private void applyElementEffect(LivingEntity target, float amount) {
@@ -170,11 +193,36 @@ public class DragonBreathEntity extends ThrownEntity {
         if (this.getWorld() instanceof ServerWorld sw) {
             DragonElement el = getElement();
             Box aoe = getBoundingBox().expand(3.2);
-            for (LivingEntity e : sw.getEntitiesByClass(LivingEntity.class, aoe, ent -> ent.isAlive() && ent != getOwner() && ent != directHit)) {
+            java.util.Set<Entity> damaged = new java.util.HashSet<>();
+            if (getOwner() != null) damaged.add(getOwner());
+            if (directHit != null) damaged.add(directHit);
+            java.util.Map<Entity, com.dysh.ironandwyrm.weapon.ballistics.DamageTargetPart> bestParts = new java.util.HashMap<>();
+            java.util.Map<Entity, Double> bestPartDistSq = new java.util.HashMap<>();
+
+            for (Entity e : sw.getOtherEntities(this, aoe, ent -> ent instanceof LivingEntity || ent instanceof com.dysh.ironandwyrm.weapon.ballistics.DamageTargetPart)) {
                 double distSq = e.squaredDistanceTo(this);
-                if (distSq <= 10.24) {
+                if (distSq > 10.24) continue;
+                if (e instanceof com.dysh.ironandwyrm.weapon.ballistics.DamageTargetPart part) {
+                    Entity owner = part.getOwnerEntity();
+                    if (owner == null || damaged.contains(owner)) continue;
+                    if (distSq < bestPartDistSq.getOrDefault(owner, Double.MAX_VALUE)) {
+                        bestPartDistSq.put(owner, distSq);
+                        bestParts.put(owner, part);
+                    }
+                } else if (e instanceof LivingEntity living && living.isAlive() && !damaged.contains(living)) {
+                    if (living instanceof com.dysh.ironandwyrm.entity.creature.dragon.AbstractDragonEntity dragon && dragon.hasActiveParts()) {
+                        continue;
+                    }
                     float scale = (float) Math.max(0.25, 1.0 - (Math.sqrt(distSq) / 4.2));
-                    applyElementEffect(e, damage * 0.65f * scale);
+                    applyElementEffect(living, damage * 0.65f * scale);
+                    damaged.add(living);
+                }
+            }
+            for (java.util.Map.Entry<Entity, com.dysh.ironandwyrm.weapon.ballistics.DamageTargetPart> entry : bestParts.entrySet()) {
+                if (damaged.add(entry.getKey())) {
+                    double distSq = bestPartDistSq.get(entry.getKey());
+                    float scale = (float) Math.max(0.25, 1.0 - (Math.sqrt(distSq) / 4.2));
+                    applyElementEffectToPart(entry.getValue(), entry.getKey(), damage * 0.65f * scale);
                 }
             }
             BlockPos center = getBlockPos();

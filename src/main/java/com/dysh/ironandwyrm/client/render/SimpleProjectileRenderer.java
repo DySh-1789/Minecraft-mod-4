@@ -32,12 +32,13 @@ public class SimpleProjectileRenderer<T extends Entity> extends EntityRenderer<T
         matrices.push();
         matrices.multiply(this.dispatcher.getRotation());
         VertexConsumer vc = vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(WHITE_TEX));
-        Matrix4f m = matrices.peek().getPositionMatrix();
+        MatrixStack.Entry entry = matrices.peek();
+        Matrix4f m = entry.getPositionMatrix();
         float s = size * 0.5f;
-        vc.vertex(m, -s, -s, 0).color(r, g, b, 1.0f).texture(0, 1).overlay(OverlayTexture.DEFAULT_UV).light(15728880).normal(0, 0, 1).next();
-        vc.vertex(m, s, -s, 0).color(r, g, b, 1.0f).texture(1, 1).overlay(OverlayTexture.DEFAULT_UV).light(15728880).normal(0, 0, 1).next();
-        vc.vertex(m, s, s, 0).color(r, g, b, 1.0f).texture(1, 0).overlay(OverlayTexture.DEFAULT_UV).light(15728880).normal(0, 0, 1).next();
-        vc.vertex(m, -s, s, 0).color(r, g, b, 1.0f).texture(0, 0).overlay(OverlayTexture.DEFAULT_UV).light(15728880).normal(0, 0, 1).next();
+        vc.vertex(m, -s, -s, 0).color(r, g, b, 1.0f).texture(0, 1).overlay(OverlayTexture.DEFAULT_UV).light(15728880).normal(entry.getNormalMatrix(), 0, 0, 1).next();
+        vc.vertex(m, s, -s, 0).color(r, g, b, 1.0f).texture(1, 1).overlay(OverlayTexture.DEFAULT_UV).light(15728880).normal(entry.getNormalMatrix(), 0, 0, 1).next();
+        vc.vertex(m, s, s, 0).color(r, g, b, 1.0f).texture(1, 0).overlay(OverlayTexture.DEFAULT_UV).light(15728880).normal(entry.getNormalMatrix(), 0, 0, 1).next();
+        vc.vertex(m, -s, s, 0).color(r, g, b, 1.0f).texture(0, 0).overlay(OverlayTexture.DEFAULT_UV).light(15728880).normal(entry.getNormalMatrix(), 0, 0, 1).next();
         matrices.pop();
         super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light);
     }

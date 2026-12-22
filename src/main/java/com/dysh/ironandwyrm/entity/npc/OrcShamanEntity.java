@@ -40,7 +40,8 @@ public class OrcShamanEntity extends AbstractFactionNpcEntity implements RangedA
         }
         FactionBoltEntity bolt = new FactionBoltEntity(sw, this, FactionBoltEntity.KIND_SHAMAN_HEX, 9.5f);
         bolt.setPosition(this.getX(), this.getEyeY() - 0.1, this.getZ());
-        Vec3d dir = target.getEyePos().subtract(bolt.getPos()).normalize();
+        Vec3d rawDir = target.getEyePos().subtract(bolt.getPos());
+        Vec3d dir = rawDir.lengthSquared() >= 1e-6 ? rawDir.normalize() : this.getRotationVec(1.0f);
         bolt.setVelocity(dir.x, dir.y, dir.z, 1.25f, 2.5f);
         sw.spawnEntity(bolt);
         sw.playSound(null, getBlockPos(), SoundEvents.ENTITY_BLAZE_SHOOT, SoundCategory.HOSTILE, 0.85f, 0.78f);

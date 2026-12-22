@@ -23,8 +23,9 @@ public abstract class HeldItemRendererMixin {
         float swingProgress, ItemStack item, float equipProgress, MatrixStack matrices,
         VertexConsumerProvider vertexConsumers, int light, CallbackInfo ci
     ) {
-        if (hand == Hand.MAIN_HAND && item.getItem() instanceof AbstractFirearmItem firearm) {
-            if (firearm.getProperties().hasSniperScope() && FirearmClientState.getAdsProgress(tickDelta) > 0.72f) {
+        if (FirearmClientState.getAdsProgress(tickDelta) > 0.72f) {
+            ItemStack mainStack = hand == Hand.MAIN_HAND ? item : player.getMainHandStack();
+            if (mainStack.getItem() instanceof AbstractFirearmItem firearm && firearm.getProperties().hasSniperScope()) {
                 ci.cancel();
             }
         }

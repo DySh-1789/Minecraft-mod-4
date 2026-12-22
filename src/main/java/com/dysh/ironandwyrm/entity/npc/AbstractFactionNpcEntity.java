@@ -87,8 +87,8 @@ public abstract class AbstractFactionNpcEntity extends PathAwareEntity implement
         this.goalSelector.add(7, new LookAtEntityGoal(this, PlayerEntity.class, 12.0f));
         this.goalSelector.add(8, new LookAroundGoal(this));
 
-        this.targetSelector.add(1, new RevengeGoal(this, AbstractFactionNpcEntity.class).setGroupRevenge());
         if (isCombatNpc()) {
+            this.targetSelector.add(1, new RevengeGoal(this));
             this.targetSelector.add(2, new ActiveTargetGoal<>(
                 this,
                 PlayerEntity.class,
@@ -117,6 +117,34 @@ public abstract class AbstractFactionNpcEntity extends PathAwareEntity implement
     }
 
     @Override
+    public boolean damage(net.minecraft.entity.damage.DamageSource source, float amount) {
+        boolean hurt = super.damage(source, amount);
+        if (hurt && !this.getWorld().isClient && this.isAlive()
+            && source.getAttacker() instanceof LivingEntity attacker
+            && attacker != this
+            && !(attacker instanceof CreeperEntity)
+            && !(attacker instanceof PlayerEntity p && (p.isCreative() || p.isSpectator()))) {
+            if (!(attacker instanceof AbstractFactionNpcEntity other && !FactionDiplomacy.areEnemies(this.getFaction(), other.getFaction()))) {
+                alertSameFactionDefenders(attacker);
+            }
+        }
+        return hurt;
+    }
+
+    private void alertSameFactionDefenders(LivingEntity attacker) {
+        net.minecraft.util.math.Box alertBox = this.getBoundingBox().expand(20.0, 8.0, 20.0);
+        for (AbstractFactionNpcEntity ally : this.getWorld().getEntitiesByClass(
+            AbstractFactionNpcEntity.class,
+            alertBox,
+            e -> e != this && e.isAlive() && e.isCombatNpc() && e.getFaction() == this.getFaction() && e.getTarget() == null
+        )) {
+            if (ally.canTarget(attacker)) {
+                ally.setTarget(attacker);
+            }
+        }
+    }
+
+    @Override
     public boolean canTarget(LivingEntity target) {
         if (target instanceof CreeperEntity) {
             return false;
@@ -139,7 +167,7 @@ public abstract class AbstractFactionNpcEntity extends PathAwareEntity implement
     @Override
     public void tickMovement() {
         super.tickMovement();
-        if (!this.getWorld().isClient) {
+        if (!this.getWorld().isClient && this.isAlive() && !this.isAiDisabled()) {
             if (homePos != null && getTarget() == null && this.age % 40 == 0
                 && this.getBlockPos().getSquaredDistance(homePos) > HOME_RETURN_DIST_SQ) {
                 this.getNavigation().startMovingTo(homePos.getX() + 0.5, homePos.getY(), homePos.getZ() + 0.5, 0.95);

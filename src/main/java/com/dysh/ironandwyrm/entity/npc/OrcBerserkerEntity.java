@@ -34,7 +34,7 @@ public class OrcBerserkerEntity extends AbstractFactionNpcEntity {
     @Override
     public void tickMovement() {
         super.tickMovement();
-        if (!this.getWorld().isClient && this.age % 20 == 0 && this.getHealth() < this.getMaxHealth() * 0.5f) {
+        if (!this.getWorld().isClient && this.isAlive() && this.age % 20 == 0 && this.getHealth() < this.getMaxHealth() * 0.5f) {
             this.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED, 40, 0, false, false));
             this.addStatusEffect(new StatusEffectInstance(StatusEffects.STRENGTH, 40, 0, false, false));
         }

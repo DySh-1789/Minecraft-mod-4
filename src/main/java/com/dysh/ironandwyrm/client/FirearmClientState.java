@@ -62,6 +62,9 @@ public final class FirearmClientState {
             hitmarkerTicks = 6;
             hitmarkerCrit = crit;
         }
+        if (!Float.isFinite(pitchKick) || !Float.isFinite(yawKick)) {
+            return;
+        }
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player != null) {
             client.player.setPitch(Math.max(-90.0f, Math.min(90.0f, client.player.getPitch() - pitchKick)));
@@ -76,6 +79,7 @@ public final class FirearmClientState {
         prevRecoilKick = 0.0f;
         recoilKick = 0.0f;
         hitmarkerTicks = 0;
+        hitmarkerCrit = false;
         burstShotsRemaining = 0;
         burstCooldown = 0;
         nextShotCooldown = 0;

@@ -85,16 +85,17 @@ public class MountainTrollEntity extends HostileEntity implements GeoEntity {
 
     @Override
     public boolean damage(DamageSource source, float amount) {
-        if (source.isIn(DamageTypeTags.IS_FIRE) || source.isIn(DamageTypeTags.IS_EXPLOSION)) {
+        boolean hurt = super.damage(source, amount);
+        if (hurt && (source.isIn(DamageTypeTags.IS_FIRE) || source.isIn(DamageTypeTags.IS_EXPLOSION))) {
             this.regenSuppressTicks = 160;
         }
-        return super.damage(source, amount);
+        return hurt;
     }
 
     @Override
     public void tickMovement() {
         super.tickMovement();
-        if (!this.getWorld().isClient && this.getWorld() instanceof ServerWorld sw) {
+        if (!this.getWorld().isClient && this.getWorld() instanceof ServerWorld sw && this.isAlive()) {
             if (this.isOnFire()) {
                 this.regenSuppressTicks = Math.max(this.regenSuppressTicks, 60);
             }
@@ -107,9 +108,11 @@ public class MountainTrollEntity extends HostileEntity implements GeoEntity {
 
             if (this.boulderCooldown > 0) {
                 this.boulderCooldown--;
-            } else {
+            } else if (!this.isAiDisabled()) {
                 LivingEntity target = this.getTarget();
-                if (target != null && target.isAlive() && this.canSee(target)) {
+                if (target != null && target.isAlive() && !target.isRemoved()
+                    && !(target instanceof PlayerEntity p && (p.isCreative() || p.isSpectator()))
+                    && this.canSee(target)) {
                     double distSq = this.squaredDistanceTo(target);
                     if (distSq >= 49.0 && distSq <= 484.0) {
                         throwBoulder(sw, target);
@@ -143,8 +146,8 @@ public class MountainTrollEntity extends HostileEntity implements GeoEntity {
     @Override
     public void readCustomDataFromNbt(NbtCompound nbt) {
         super.readCustomDataFromNbt(nbt);
-        this.regenSuppressTicks = nbt.getInt("RegenSuppressTicks");
-        this.boulderCooldown = nbt.getInt("BoulderCooldown");
+        this.regenSuppressTicks = Math.max(0, nbt.getInt("RegenSuppressTicks"));
+        this.boulderCooldown = Math.max(0, nbt.getInt("BoulderCooldown"));
     }
 
     @Override

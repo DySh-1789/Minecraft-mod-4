@@ -93,6 +93,9 @@ public class EngramTreeScreen extends Screen {
         if (super.mouseClicked(mouseX, mouseY, button)) {
             return true;
         }
+        if (button != 0) {
+            return false;
+        }
         int left = (this.width - PANEL_W) / 2;
         int top = (this.height - PANEL_H) / 2;
         List<EngramDefinition> tierEngrams = EngramRegistry.getByTier(selectedTier);
@@ -240,15 +243,20 @@ public class EngramTreeScreen extends Screen {
             }
         }
 
-        // Bottom faction reputation strip (separated below Unlock button to prevent overlap)
+        // Bottom faction reputation strip (separated below Unlock button and clipped inside panel bounds)
+        FactionId[] factions = FactionId.values();
         int repY = top + PANEL_H - 16;
         int repX = left + 10;
-        for (FactionId faction : FactionId.values()) {
+        int availableW = PANEL_W - 20;
+        int colGap = 8;
+        int maxChunkW = factions.length > 0 ? Math.max(32, (availableW - colGap * (factions.length - 1)) / factions.length) : availableW;
+        for (FactionId faction : factions) {
             int val = rep.getReputation(faction);
             FactionRank rank = rep.getRank(faction);
             String chunk = Text.translatable(faction.getTranslationKey()).getString() + ": " + val;
-            context.drawTextWithShadow(this.textRenderer, chunk, repX, repY, rank.getColor());
-            repX += this.textRenderer.getWidth(chunk) + 12;
+            String clipped = this.textRenderer.trimToWidth(chunk, maxChunkW);
+            context.drawTextWithShadow(this.textRenderer, clipped, repX, repY, rank.getColor());
+            repX += maxChunkW + colGap;
         }
     }
 

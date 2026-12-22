@@ -100,7 +100,8 @@ public class RocketEntity extends ThrownEntity {
         super.onEntityHit(hitResult);
         if (!this.getWorld().isClient) {
             Entity target = hitResult.getEntity();
-            if (target == getOwner()) {
+            Entity shooter = getOwner();
+            if (shooter != null && (target == shooter || target.isPartOf(shooter))) {
                 return;
             }
             Entity ownerTarget = target;
@@ -108,9 +109,9 @@ public class RocketEntity extends ThrownEntity {
             if (target instanceof DamageTargetPart part) {
                 ownerTarget = part.getOwnerEntity();
                 float finalDmg = ownerTarget != null ? applyDragonBonus(ownerTarget, dmg) : dmg;
-                part.applyPartDamage(getDamageSources().explosion(this, getOwner()), finalDmg, 0.85f);
+                part.applyPartDamage(getDamageSources().explosion(this, shooter), finalDmg, 0.85f);
             } else {
-                target.damage(getDamageSources().explosion(this, getOwner()), applyDragonBonus(target, dmg));
+                target.damage(getDamageSources().explosion(this, shooter), applyDragonBonus(target, dmg));
             }
             detonate(ownerTarget);
         }
@@ -135,7 +136,7 @@ public class RocketEntity extends ThrownEntity {
                 for (BlockPos p : BlockPos.iterate(center.add(-2, -2, -2), center.add(2, 2, 2))) {
                     if (p.getSquaredDistance(center) <= 6.25 && serverWorld.isChunkLoaded(p)) {
                         BlockState state = serverWorld.getBlockState(p);
-                        if (!state.isAir() && !state.hasBlockEntity() && state.getBlock().getBlastResistance() < 100.0f) {
+                        if (!state.isAir() && !state.hasBlockEntity() && state.getHardness(serverWorld, p) >= 0.0f && state.getBlock().getBlastResistance() < 100.0f) {
                             serverWorld.breakBlock(p, serverWorld.random.nextFloat() < 0.35f, breaker);
                         }
                     }
@@ -155,6 +156,7 @@ public class RocketEntity extends ThrownEntity {
 
             Map<Entity, DamageTargetPart> bestParts = new HashMap<>();
             Map<Entity, Double> bestPartDist = new HashMap<>();
+            Map<LivingEntity, Double> dragonCoreFallback = new HashMap<>();
             for (Entity e : serverWorld.getOtherEntities(this, blast, ent -> ent instanceof LivingEntity || ent instanceof DamageTargetPart)) {
                 double dist = e.distanceTo(this);
                 if (dist > BLAST_RADIUS) {
@@ -171,6 +173,10 @@ public class RocketEntity extends ThrownEntity {
                         bestParts.put(owner, part);
                     }
                 } else if (e instanceof LivingEntity living && living.isAlive() && !damagedOwners.contains(living)) {
+                    if (living instanceof com.dysh.ironandwyrm.entity.creature.dragon.AbstractDragonEntity dragon && dragon.hasActiveParts()) {
+                        dragonCoreFallback.put(living, dist);
+                        continue;
+                    }
                     float scale = (float) Math.max(0.15, 1.0 - (dist / 6.5));
                     living.damage(getDamageSources().explosion(this, getOwner()), applyDragonBonus(living, splash * scale));
                     damagedOwners.add(living);
@@ -182,6 +188,13 @@ public class RocketEntity extends ThrownEntity {
                     float scale = (float) Math.max(0.15, 1.0 - (dist / 6.5));
                     entry.getValue().applyPartDamage(getDamageSources().explosion(this, getOwner()),
                         applyDragonBonus(entry.getKey(), splash * scale), 0.85f);
+                }
+            }
+            for (Map.Entry<LivingEntity, Double> entry : dragonCoreFallback.entrySet()) {
+                if (damagedOwners.add(entry.getKey())) {
+                    float scale = (float) Math.max(0.15, 1.0 - (entry.getValue() / 6.5));
+                    entry.getKey().damage(getDamageSources().explosion(this, getOwner()),
+                        applyDragonBonus(entry.getKey(), splash * scale));
                 }
             }
         }
