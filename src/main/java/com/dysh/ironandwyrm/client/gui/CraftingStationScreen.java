@@ -27,6 +27,7 @@ import java.util.List;
 public class CraftingStationScreen extends HandledScreen<CraftingStationScreenHandler> {
     private static final int VISIBLE_ROWS = 5;
     private List<StationRecipe> recipes = List.of();
+    private List<ItemStack> recipeIcons = List.of();
     private int selectedIndex = 0;
     private int scrollOffset = 0;
     private ButtonWidget craftButton;
@@ -43,6 +44,9 @@ public class CraftingStationScreen extends HandledScreen<CraftingStationScreenHa
     protected void init() {
         super.init();
         this.recipes = StationRecipeManager.getForStation(this.handler.getStationType());
+        this.recipeIcons = this.recipes.stream()
+            .map(r -> new ItemStack(Registries.ITEM.get(r.outputItem()), r.outputCount()))
+            .toList();
         if (this.selectedIndex >= this.recipes.size()) {
             this.selectedIndex = 0;
         }
@@ -129,9 +133,9 @@ public class CraftingStationScreen extends HandledScreen<CraftingStationScreenHa
             context.fill(listX, rowY, listX + 112, rowY + 18, bg);
             context.drawBorder(listX, rowY, 112, 18, border);
 
-            Item outItem = Registries.ITEM.get(recipe.outputItem());
-            context.drawItem(new ItemStack(outItem, recipe.outputCount()), listX + 1, rowY + 1);
-            String name = this.textRenderer.trimToWidth(outItem.getName().getString(), 86);
+            ItemStack icon = recipeIcons.get(i);
+            context.drawItem(icon, listX + 1, rowY + 1);
+            String name = this.textRenderer.trimToWidth(icon.getName().getString(), 86);
             context.drawTextWithShadow(this.textRenderer, name, listX + 20, rowY + 5, unlocked ? 0xFFE8ECF5 : 0xFF9E7B7B);
         }
 

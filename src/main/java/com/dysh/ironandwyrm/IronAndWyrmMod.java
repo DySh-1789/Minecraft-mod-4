@@ -32,7 +32,7 @@ public class IronAndWyrmMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        LOGGER.info("Initializing Iron & Wyrm (0.5.0-alpha: Sentient Races & NPC Factions)");
+        LOGGER.info("Initializing Iron & Wyrm (0.5.1-alpha: Stage 5 Audit Fixes & Hardening)");
 
         ModConfig.load();
         GeckoLib.initialize();

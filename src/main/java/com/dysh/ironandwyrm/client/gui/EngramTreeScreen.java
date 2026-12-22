@@ -61,7 +61,9 @@ public class EngramTreeScreen extends Screen {
         List<EngramDefinition> initial = EngramRegistry.getByTier(selectedTier);
         int maxScroll = Math.max(0, initial.size() - VISIBLE_ROWS);
         this.scrollOffset = Math.max(0, Math.min(maxScroll, this.scrollOffset));
-        if ((selectedEngramId == null || EngramRegistry.get(selectedEngramId).isEmpty()) && !initial.isEmpty()) {
+        boolean validInTier = selectedEngramId != null
+            && EngramRegistry.get(selectedEngramId).map(d -> d.tier() == selectedTier).orElse(false);
+        if (!validInTier && !initial.isEmpty()) {
             selectedEngramId = initial.get(0).id();
         }
 

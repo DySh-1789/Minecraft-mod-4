@@ -262,17 +262,14 @@ public abstract class AbstractDragonEntity extends HostileEntity implements GeoE
                 setDragonState(DragonState.PERCHED);
                 this.setVelocity(this.getVelocity().multiply(0.8));
             } else {
-                if (getDragonState() == DragonState.PERCHED && this.isOnGround()) {
-                    // Explicit takeoff impulse so PERCHED -> SOARING doesn't oscillate
-                    this.addVelocity(0.0, 0.45, 0.0);
-                }
+                boolean takingOff = getDragonState() == DragonState.PERCHED && this.isOnGround();
                 setDragonState(DragonState.SOARING);
                 this.orbitAngle += 0.03f;
                 int groundY = sw.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, getBlockPos().getX(), getBlockPos().getZ());
-                double clearanceBoost = (this.getY() < groundY + 7.0) ? 0.14 : Math.sin(age * 0.05) * 0.06;
+                double vy = takingOff ? 0.45 : ((this.getY() < groundY + 7.0) ? 0.14 : Math.sin(age * 0.05) * 0.06);
                 double vx = Math.cos(orbitAngle) * 0.28;
                 double vz = Math.sin(orbitAngle) * 0.28;
-                this.setVelocity(vx, clearanceBoost, vz);
+                this.setVelocity(vx, vy, vz);
                 this.setYaw((float) (MathHelper.atan2(-vx, vz) * (180.0 / Math.PI)));
                 this.bodyYaw = this.getYaw();
                 this.headYaw = this.getYaw();
@@ -391,11 +388,14 @@ public abstract class AbstractDragonEntity extends HostileEntity implements GeoE
         }
         float finalDamage = incomingDamage;
         if (!alreadyArmorReduced) {
-            double effectiveArmor = this.getAttributeValue(EntityAttributes.GENERIC_ARMOR) * part.getArmorMultiplier();
-            finalDamage = BallisticsMath.computePartDamage(
-                incomingDamage, 0.0, 1.0, 2.0,
-                effectiveArmor, armorPenetration, part.getDamageMultiplier(), 1.0f
-            );
+            // Avoid double armor reduction: super.damage() will apply vanilla dragon armor unless source bypasses armor.
+            boolean bypassesArmor = source.isIn(net.minecraft.registry.tag.DamageTypeTags.BYPASSES_ARMOR);
+            if (bypassesArmor) {
+                finalDamage = incomingDamage * part.getDamageMultiplier();
+            } else {
+                float penBoost = 1.0f + Math.max(0.0f, Math.min(1.0f, armorPenetration)) * 0.45f;
+                finalDamage = incomingDamage * part.getDamageMultiplier() * penBoost;
+            }
         }
 
         boolean isBallistic = source.isOf(ModDamageTypes.BALLISTIC);

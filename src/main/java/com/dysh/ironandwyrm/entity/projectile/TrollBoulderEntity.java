@@ -54,10 +54,11 @@ public class TrollBoulderEntity extends ThrownEntity {
     protected void readCustomDataFromNbt(NbtCompound nbt) {
         super.readCustomDataFromNbt(nbt);
         if (nbt.contains("BoulderDamage")) {
-            damage = nbt.getFloat("BoulderDamage");
+            float d = nbt.getFloat("BoulderDamage");
+            if (Float.isFinite(d) && d >= 0.0f) damage = d;
         }
         if (nbt.contains("BoulderAge")) {
-            age = nbt.getInt("BoulderAge");
+            age = Math.max(0, nbt.getInt("BoulderAge"));
         }
     }
 

@@ -87,8 +87,9 @@ public final class HunterContractManager {
         if (next.isComplete()) {
             player.setAttached(ModAttachments.HUNTER_CONTRACT, HunterContractData.none());
             ProgressManager.awardXp(player, next.rewardXp());
+            int elfBonus = next.rewardReputation() / 3;
             FactionManager.addReputation(player, FactionId.HUMANS, next.rewardReputation());
-            FactionManager.addReputation(player, FactionId.ELVES, next.rewardReputation() / 3);
+            FactionManager.addReputation(player, FactionId.ELVES, elfBonus);
             ItemStack reward = new ItemStack(Items.EMERALD, next.rewardEmeralds());
             if (!player.getInventory().insertStack(reward)) {
                 player.dropItem(reward, false);
@@ -97,7 +98,8 @@ public final class HunterContractManager {
                 "message.iron_and_wyrm.contract_complete",
                 targetDisplayName(next.targetId()),
                 next.rewardEmeralds(),
-                next.rewardReputation()
+                next.rewardReputation(),
+                elfBonus
             ), false);
             player.getWorld().playSound(null, player.getBlockPos(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE,
                 SoundCategory.PLAYERS, 0.85f, 1.1f);

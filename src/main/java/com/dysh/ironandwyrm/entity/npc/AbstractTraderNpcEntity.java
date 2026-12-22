@@ -4,8 +4,10 @@ import com.dysh.ironandwyrm.faction.FactionDiplomacy;
 import com.dysh.ironandwyrm.faction.FactionManager;
 import com.dysh.ironandwyrm.faction.FactionRank;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
@@ -20,14 +22,17 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Base class for trading NPCs (Human Citizen, Human Gunsmith, Elf Citizen).
- * Scales emerald prices by player's faction rank and refuses trade when HOSTILE.
+ * Fixes H-1: persists TradeOfferList &amp; restock timestamp in NBT and adjusts prices via
+ * {@link TradeOffer#setSpecialPrice(int)} without resetting {@code maxUses}.
  */
 public abstract class AbstractTraderNpcEntity extends AbstractFactionNpcEntity implements Merchant {
+    private static final long RESTOCK_INTERVAL_TICKS = 12000L;
+
     @Nullable
     private PlayerEntity customer;
     @Nullable
     private TradeOfferList offers;
-    private FactionRank lastOfferRank = FactionRank.NEUTRAL;
+    private long lastRestockTick = Long.MIN_VALUE;
 
     protected AbstractTraderNpcEntity(EntityType<? extends AbstractTraderNpcEntity> type, World world) {
         super(type, world);
@@ -46,6 +51,34 @@ public abstract class AbstractTraderNpcEntity extends AbstractFactionNpcEntity i
 
     protected boolean handleSpecialInteract(ServerPlayerEntity player) {
         return false;
+    }
+
+    private void ensureOffersInitialized() {
+        long now = this.getWorld().getTime();
+        if (this.offers == null) {
+            this.offers = new TradeOfferList();
+            populateOffers(this.offers, 1.0f);
+            this.lastRestockTick = now;
+        } else if (this.lastRestockTick != Long.MIN_VALUE && now >= this.lastRestockTick && now - this.lastRestockTick >= RESTOCK_INTERVAL_TICKS) {
+            for (TradeOffer offer : this.offers) {
+                offer.resetUses();
+            }
+            this.lastRestockTick = now;
+        }
+    }
+
+    private void applyRankPricing(TradeOfferList list, FactionRank rank) {
+        float mult = FactionDiplomacy.getPriceMultiplier(rank);
+        for (TradeOffer offer : list) {
+            int base = offer.getOriginalFirstBuyItem().getCount();
+            int adjusted = Math.max(1, Math.min(64, Math.round(base * mult)));
+            // Keep selling-resource trades (emerald output) balanced cleanly too
+            if (offer.getSellItem().isOf(net.minecraft.item.Items.EMERALD)) {
+                offer.setSpecialPrice(0);
+            } else {
+                offer.setSpecialPrice(adjusted - base);
+            }
+        }
     }
 
     @Override
@@ -69,14 +102,35 @@ public abstract class AbstractTraderNpcEntity extends AbstractFactionNpcEntity i
             return ActionResult.CONSUME;
         }
         if (this.customer == null && this.isAlive()) {
-            this.lastOfferRank = rank;
-            this.offers = new TradeOfferList();
-            populateOffers(this.offers, FactionDiplomacy.getPriceMultiplier(rank));
+            ensureOffersInitialized();
+            applyRankPricing(this.offers, rank);
             this.setCustomer(sp);
             this.sendOffers(sp, this.getDisplayName(), 1);
             return ActionResult.CONSUME;
         }
         return super.interactMob(player, hand);
+    }
+
+    @Override
+    public void writeCustomDataToNbt(NbtCompound nbt) {
+        super.writeCustomDataToNbt(nbt);
+        if (this.offers != null && !this.offers.isEmpty()) {
+            nbt.put("Offers", this.offers.toNbt());
+        }
+        if (this.lastRestockTick != Long.MIN_VALUE) {
+            nbt.putLong("LastRestockTick", this.lastRestockTick);
+        }
+    }
+
+    @Override
+    public void readCustomDataFromNbt(NbtCompound nbt) {
+        super.readCustomDataFromNbt(nbt);
+        if (nbt.contains("Offers", 10)) {
+            this.offers = new TradeOfferList(nbt.getCompound("Offers"));
+        }
+        if (nbt.contains("LastRestockTick")) {
+            this.lastRestockTick = nbt.getLong("LastRestockTick");
+        }
     }
 
     @Override
@@ -92,10 +146,7 @@ public abstract class AbstractTraderNpcEntity extends AbstractFactionNpcEntity i
 
     @Override
     public TradeOfferList getOffers() {
-        if (this.offers == null) {
-            this.offers = new TradeOfferList();
-            populateOffers(this.offers, FactionDiplomacy.getPriceMultiplier(lastOfferRank));
-        }
+        ensureOffersInitialized();
         return this.offers;
     }
 
@@ -141,7 +192,7 @@ public abstract class AbstractTraderNpcEntity extends AbstractFactionNpcEntity i
     }
 
     @Override
-    public void onDeath(net.minecraft.entity.damage.DamageSource damageSource) {
+    public void onDeath(DamageSource damageSource) {
         this.setCustomer(null);
         super.onDeath(damageSource);
     }

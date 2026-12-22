@@ -34,6 +34,7 @@ public class RocketEntity extends ThrownEntity {
     private static final int MAX_AGE = 120;
     private static final double BLAST_RADIUS = 5.5;
     private float directDamage = 75.0f;
+    private float dragonBonus = 1.35f;
 
     public RocketEntity(EntityType<? extends RocketEntity> type, World world) {
         super(type, world);
@@ -41,9 +42,14 @@ public class RocketEntity extends ThrownEntity {
     }
 
     public RocketEntity(World world, LivingEntity owner, float directDamage) {
+        this(world, owner, directDamage, 1.35f);
+    }
+
+    public RocketEntity(World world, LivingEntity owner, float directDamage, float dragonBonus) {
         super(ModEntities.ROCKET, owner, world);
         this.setNoGravity(true);
         this.directDamage = directDamage;
+        this.dragonBonus = dragonBonus;
     }
 
     @Override
@@ -54,6 +60,7 @@ public class RocketEntity extends ThrownEntity {
     protected void writeCustomDataToNbt(NbtCompound nbt) {
         super.writeCustomDataToNbt(nbt);
         nbt.putFloat("DirectDamage", directDamage);
+        nbt.putFloat("DragonBonus", dragonBonus);
         nbt.putInt("RocketAge", age);
     }
 
@@ -61,10 +68,15 @@ public class RocketEntity extends ThrownEntity {
     protected void readCustomDataFromNbt(NbtCompound nbt) {
         super.readCustomDataFromNbt(nbt);
         if (nbt.contains("DirectDamage")) {
-            directDamage = nbt.getFloat("DirectDamage");
+            float d = nbt.getFloat("DirectDamage");
+            if (Float.isFinite(d) && d >= 0.0f) directDamage = d;
+        }
+        if (nbt.contains("DragonBonus")) {
+            float b = nbt.getFloat("DragonBonus");
+            if (Float.isFinite(b) && b >= 0.0f) dragonBonus = b;
         }
         if (nbt.contains("RocketAge")) {
-            age = nbt.getInt("RocketAge");
+            age = Math.max(0, nbt.getInt("RocketAge"));
         }
     }
 
@@ -79,6 +91,10 @@ public class RocketEntity extends ThrownEntity {
         }
     }
 
+    private float applyDragonBonus(Entity target, float baseDmg) {
+        return target.getType().isIn(com.dysh.ironandwyrm.registry.ModDamageTypes.DRAGONS) ? baseDmg * dragonBonus : baseDmg;
+    }
+
     @Override
     protected void onEntityHit(EntityHitResult hitResult) {
         super.onEntityHit(hitResult);
@@ -91,9 +107,10 @@ public class RocketEntity extends ThrownEntity {
             float dmg = (float) (directDamage * ModConfig.get().firearmDamageMultiplier);
             if (target instanceof DamageTargetPart part) {
                 ownerTarget = part.getOwnerEntity();
-                part.applyPartDamage(getDamageSources().explosion(this, getOwner()), dmg, 0.85f);
+                float finalDmg = ownerTarget != null ? applyDragonBonus(ownerTarget, dmg) : dmg;
+                part.applyPartDamage(getDamageSources().explosion(this, getOwner()), finalDmg, 0.85f);
             } else {
-                target.damage(getDamageSources().explosion(this, getOwner()), dmg);
+                target.damage(getDamageSources().explosion(this, getOwner()), applyDragonBonus(target, dmg));
             }
             detonate(ownerTarget);
         }
@@ -114,11 +131,12 @@ public class RocketEntity extends ThrownEntity {
 
             if (ModConfig.get().allowExplosiveBlockDestruction) {
                 BlockPos center = getBlockPos();
+                Entity breaker = getOwner() != null ? getOwner() : this;
                 for (BlockPos p : BlockPos.iterate(center.add(-2, -2, -2), center.add(2, 2, 2))) {
                     if (p.getSquaredDistance(center) <= 6.25 && serverWorld.isChunkLoaded(p)) {
                         BlockState state = serverWorld.getBlockState(p);
                         if (!state.isAir() && !state.hasBlockEntity() && state.getBlock().getBlastResistance() < 100.0f) {
-                            serverWorld.breakBlock(p, serverWorld.random.nextFloat() < 0.35f, this);
+                            serverWorld.breakBlock(p, serverWorld.random.nextFloat() < 0.35f, breaker);
                         }
                     }
                 }
@@ -154,7 +172,7 @@ public class RocketEntity extends ThrownEntity {
                     }
                 } else if (e instanceof LivingEntity living && living.isAlive() && !damagedOwners.contains(living)) {
                     float scale = (float) Math.max(0.15, 1.0 - (dist / 6.5));
-                    living.damage(getDamageSources().explosion(this, getOwner()), splash * scale);
+                    living.damage(getDamageSources().explosion(this, getOwner()), applyDragonBonus(living, splash * scale));
                     damagedOwners.add(living);
                 }
             }
@@ -162,7 +180,8 @@ public class RocketEntity extends ThrownEntity {
                 if (damagedOwners.add(entry.getKey())) {
                     double dist = bestPartDist.get(entry.getKey());
                     float scale = (float) Math.max(0.15, 1.0 - (dist / 6.5));
-                    entry.getValue().applyPartDamage(getDamageSources().explosion(this, getOwner()), splash * scale, 0.85f);
+                    entry.getValue().applyPartDamage(getDamageSources().explosion(this, getOwner()),
+                        applyDragonBonus(entry.getKey(), splash * scale), 0.85f);
                 }
             }
         }

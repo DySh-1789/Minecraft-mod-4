@@ -83,10 +83,11 @@ public class DragonBreathEntity extends ThrownEntity {
             this.dataTracker.set(ELEMENT, nbt.getByte("Element"));
         }
         if (nbt.contains("BreathDamage")) {
-            this.damage = nbt.getFloat("BreathDamage");
+            float d = nbt.getFloat("BreathDamage");
+            if (Float.isFinite(d) && d >= 0.0f) this.damage = d;
         }
         if (nbt.contains("BreathAge")) {
-            this.age = nbt.getInt("BreathAge");
+            this.age = Math.max(0, nbt.getInt("BreathAge"));
         }
     }
 

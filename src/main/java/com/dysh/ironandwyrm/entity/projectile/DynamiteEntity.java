@@ -18,13 +18,14 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.world.World;
 
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 
 /**
  * Thrown dynamite explosive (Tier 2).
- * Fixes M-15 (applies firearmDamageMultiplier, avoids double-hit via blast-safe block breaking),
- * supports multi-part dragon splash, and persists age in NBT.
+ * Fixes M-3 (excludes owner, selects nearest DamageTargetPart per dragon), attributes breakBlock to owner, and validates NBT.
  */
 public class DynamiteEntity extends ThrownEntity {
     private int fuse = 40;
@@ -52,10 +53,10 @@ public class DynamiteEntity extends ThrownEntity {
     protected void readCustomDataFromNbt(NbtCompound nbt) {
         super.readCustomDataFromNbt(nbt);
         if (nbt.contains("Fuse")) {
-            fuse = nbt.getInt("Fuse");
+            fuse = Math.max(0, nbt.getInt("Fuse"));
         }
         if (nbt.contains("DynamiteAge")) {
-            age = nbt.getInt("DynamiteAge");
+            age = Math.max(0, nbt.getInt("DynamiteAge"));
         }
     }
 
@@ -87,11 +88,12 @@ public class DynamiteEntity extends ThrownEntity {
             serverWorld.playSound(null, getBlockPos(), SoundEvents.ENTITY_GENERIC_EXPLODE, SoundCategory.PLAYERS, 1.5f, 1.0f);
             if (ModConfig.get().allowExplosiveBlockDestruction) {
                 BlockPos center = getBlockPos();
+                Entity breaker = getOwner() != null ? getOwner() : this;
                 for (BlockPos p : BlockPos.iterate(center.add(-2, -1, -2), center.add(2, 2, 2))) {
                     if (p.getSquaredDistance(center) <= 4.0 && serverWorld.isChunkLoaded(p)) {
                         BlockState state = serverWorld.getBlockState(p);
                         if (!state.isAir() && !state.hasBlockEntity() && state.getBlock().getBlastResistance() < 60.0f) {
-                            serverWorld.breakBlock(p, serverWorld.random.nextFloat() < 0.4f, this);
+                            serverWorld.breakBlock(p, serverWorld.random.nextFloat() < 0.4f, breaker);
                         }
                     }
                 }
@@ -99,17 +101,33 @@ public class DynamiteEntity extends ThrownEntity {
             Box box = getBoundingBox().expand(4.0);
             float baseDmg = (float) (28.0 * ModConfig.get().firearmDamageMultiplier);
             Set<Entity> damaged = new HashSet<>();
+            if (getOwner() != null) {
+                damaged.add(getOwner());
+            }
+            Map<Entity, DamageTargetPart> bestParts = new HashMap<>();
+            Map<Entity, Double> bestPartDist = new HashMap<>();
+
             for (Entity e : serverWorld.getOtherEntities(this, box, ent -> ent instanceof LivingEntity || ent instanceof DamageTargetPart)) {
                 double dist = e.distanceTo(this);
                 if (dist > 4.0) continue;
-                float scale = (float) Math.max(0.2, 1.0 - (dist / 4.8));
                 if (e instanceof DamageTargetPart part) {
                     Entity owner = part.getOwnerEntity();
-                    if (owner != null && damaged.add(owner)) {
-                        part.applyPartDamage(getDamageSources().explosion(this, getOwner()), baseDmg * scale, 0.45f);
+                    if (owner == null || damaged.contains(owner)) continue;
+                    double prev = bestPartDist.getOrDefault(owner, Double.MAX_VALUE);
+                    if (dist < prev) {
+                        bestPartDist.put(owner, dist);
+                        bestParts.put(owner, part);
                     }
                 } else if (e instanceof LivingEntity living && living.isAlive() && damaged.add(living)) {
+                    float scale = (float) Math.max(0.2, 1.0 - (dist / 4.8));
                     living.damage(getDamageSources().explosion(this, getOwner()), baseDmg * scale);
+                }
+            }
+            for (Map.Entry<Entity, DamageTargetPart> entry : bestParts.entrySet()) {
+                if (damaged.add(entry.getKey())) {
+                    double dist = bestPartDist.get(entry.getKey());
+                    float scale = (float) Math.max(0.2, 1.0 - (dist / 4.8));
+                    entry.getValue().applyPartDamage(getDamageSources().explosion(this, getOwner()), baseDmg * scale, 0.45f);
                 }
             }
         }

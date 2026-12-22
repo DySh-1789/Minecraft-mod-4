@@ -214,5 +214,5 @@
   "message.iron_and_wyrm.gunsmith_hint": "Shift + Right-Click for Hunter Contract",
   "message.iron_and_wyrm.contract_accepted": "Contract accepted: Hunt %2$sx %1$s (Reward: %3$s emeralds, +%4$s Humans rep)",
   "message.iron_and_wyrm.contract_status": "Active contract: %1$s (%2$s/%3$s)",
-  "message.iron_and_wyrm.contract_complete": "Contract complete: %1$s! Received %2$s emeralds and +%3$s Humans rep."
+  "message.iron_and_wyrm.contract_complete": "Contract complete: %1$s! Received %2$s emeralds, +%3$s Humans rep, +%4$s Elves rep."
 }

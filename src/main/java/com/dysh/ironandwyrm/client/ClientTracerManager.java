@@ -49,14 +49,19 @@ public final class ClientTracerManager {
         }
         if (impactBlock) {
             MinecraftClient client = MinecraftClient.getInstance();
-            if (client.world != null) {
-                client.world.addParticle(ParticleTypes.SMOKE, ex, ey, ez, 0, 0.02, 0);
-            }
+            client.execute(() -> {
+                if (client.world != null) {
+                    client.world.addParticle(ParticleTypes.SMOKE, ex, ey, ez, 0, 0.02, 0);
+                }
+            });
         }
     }
 
     public static void register() {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (client.isPaused()) {
+                return;
+            }
             synchronized (TRACERS) {
                 Iterator<TracerInstance> it = TRACERS.iterator();
                 while (it.hasNext()) {

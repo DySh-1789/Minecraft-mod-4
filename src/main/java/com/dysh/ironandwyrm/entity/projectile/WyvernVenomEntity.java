@@ -54,10 +54,11 @@ public class WyvernVenomEntity extends ThrownEntity {
     protected void readCustomDataFromNbt(NbtCompound nbt) {
         super.readCustomDataFromNbt(nbt);
         if (nbt.contains("VenomDamage")) {
-            damage = nbt.getFloat("VenomDamage");
+            float d = nbt.getFloat("VenomDamage");
+            if (Float.isFinite(d) && d >= 0.0f) damage = d;
         }
         if (nbt.contains("VenomAge")) {
-            age = nbt.getInt("VenomAge");
+            age = Math.max(0, nbt.getInt("VenomAge"));
         }
     }
 

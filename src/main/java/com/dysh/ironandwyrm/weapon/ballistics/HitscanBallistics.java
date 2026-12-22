@@ -66,6 +66,10 @@ public final class HitscanBallistics {
     }
 
     public static ShotResult fire(ServerWorld world, ShotRequest req) {
+        double lenSq = req.direction().lengthSquared();
+        if (!Double.isFinite(lenSq) || lenSq < 1e-10) {
+            return new ShotResult(false, false, req.origin());
+        }
         Vec3d dir = req.direction().normalize();
         Vec3d maxEnd = req.origin().add(dir.multiply(req.maxRange()));
 
@@ -115,6 +119,12 @@ public final class HitscanBallistics {
             if (targetOwner == null || targetOwner == req.shooter() || damagedOwners.contains(targetOwner)) {
                 continue;
             }
+            // Prevent NPC friendly-fire (e.g. Human guards hitting citizens or allied Elves)
+            if (req.shooter() instanceof com.dysh.ironandwyrm.entity.npc.AbstractFactionNpcEntity shooterNpc
+                && targetOwner instanceof com.dysh.ironandwyrm.entity.npc.AbstractFactionNpcEntity hitNpc
+                && !com.dysh.ironandwyrm.faction.FactionDiplomacy.areEnemies(shooterNpc.getFaction(), hitNpc.getFaction())) {
+                continue;
+            }
 
             boolean hitIsCrit = false;
             boolean applied = false;
@@ -142,9 +152,14 @@ public final class HitscanBallistics {
                 if (Float.isFinite(dmg) && dmg > 0.0f) {
                     applied = part.applyHitscanPartDamage(damageSource, dmg);
                 }
-                if (applied && hitIsCrit) {
-                    world.playSound(null, targetOwner.getBlockPos(), SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP,
-                        SoundCategory.PLAYERS, 0.45f, 1.95f);
+                if (applied) {
+                    if (targetOwner instanceof BallisticReactive reactive) {
+                        reactive.onBallisticImpact(damageSource, dmg, req.armorPenetration());
+                    }
+                    if (hitIsCrit) {
+                        world.playSound(null, targetOwner.getBlockPos(), SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP,
+                            SoundCategory.PLAYERS, 0.45f, 1.95f);
+                    }
                 }
             } else if (candidate.entity() instanceof LivingEntity living) {
                 double armor = living.getAttributeValue(EntityAttributes.GENERIC_ARMOR);

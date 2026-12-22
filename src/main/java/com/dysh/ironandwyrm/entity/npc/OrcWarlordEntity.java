@@ -57,12 +57,17 @@ public class OrcWarlordEntity extends AbstractFactionNpcEntity {
         super.tickMovement();
         if (!this.getWorld().isClient && this.getWorld() instanceof ServerWorld sw) {
             this.bossBar.setPercent(this.getHealth() / this.getMaxHealth());
-            this.bossBar.setName(this.getDisplayName());
             if (getTarget() != null && --rallyCooldown <= 0) {
                 rallyCooldown = 220;
                 emitWarCry(sw);
             }
         }
+    }
+
+    @Override
+    public void setCustomName(@org.jetbrains.annotations.Nullable net.minecraft.text.Text name) {
+        super.setCustomName(name);
+        this.bossBar.setName(this.getDisplayName());
     }
 
     private void emitWarCry(ServerWorld sw) {

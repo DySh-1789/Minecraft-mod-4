@@ -14,6 +14,7 @@ import net.minecraft.entity.ai.goal.SwimGoal;
 import net.minecraft.entity.ai.goal.WanderAroundFarGoal;
 import net.minecraft.entity.attribute.DefaultAttributeContainer;
 import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.mob.CreeperEntity;
 import net.minecraft.entity.mob.HostileEntity;
 import net.minecraft.entity.mob.PathAwareEntity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -30,8 +31,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * Base class for all 10 autonomous sentient faction NPCs (Humans, Elves, Orcs).
- * Features persistent {@code homePos} (used by Stage 6 DATA structure spawning),
- * reputation-driven player aggro, inter-faction skirmishes, and GeckoLib 4.4.4 animations.
+ * Fixes M-11 (excludes CreeperEntity to prevent settlement explosions) and removes dead rangedCooldown field.
  */
 public abstract class AbstractFactionNpcEntity extends PathAwareEntity implements GeoEntity {
     private static final RawAnimation ANIM_IDLE = RawAnimation.begin().thenLoop("idle");
@@ -42,7 +42,6 @@ public abstract class AbstractFactionNpcEntity extends PathAwareEntity implement
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     @Nullable
     private BlockPos homePos = null;
-    protected int rangedCooldown = 0;
 
     protected AbstractFactionNpcEntity(EntityType<? extends AbstractFactionNpcEntity> type, World world) {
         super(type, world);
@@ -106,12 +105,22 @@ public abstract class AbstractFactionNpcEntity extends PathAwareEntity implement
                 false,
                 entity -> entity instanceof AbstractFactionNpcEntity other && FactionDiplomacy.areEnemies(this.getFaction(), other.getFaction())
             ));
-            this.targetSelector.add(4, new ActiveTargetGoal<>(this, HostileEntity.class, true));
+            this.targetSelector.add(4, new ActiveTargetGoal<>(
+                this,
+                HostileEntity.class,
+                10,
+                true,
+                false,
+                entity -> !(entity instanceof CreeperEntity)
+            ));
         }
     }
 
     @Override
     public boolean canTarget(LivingEntity target) {
+        if (target instanceof CreeperEntity) {
+            return false;
+        }
         if (target instanceof AbstractFactionNpcEntity other && !FactionDiplomacy.areEnemies(this.getFaction(), other.getFaction())) {
             return false;
         }
@@ -131,9 +140,6 @@ public abstract class AbstractFactionNpcEntity extends PathAwareEntity implement
     public void tickMovement() {
         super.tickMovement();
         if (!this.getWorld().isClient) {
-            if (rangedCooldown > 0) {
-                rangedCooldown--;
-            }
             if (homePos != null && getTarget() == null && this.age % 40 == 0
                 && this.getBlockPos().getSquaredDistance(homePos) > HOME_RETURN_DIST_SQ) {
                 this.getNavigation().startMovingTo(homePos.getX() + 0.5, homePos.getY(), homePos.getZ() + 0.5, 0.95);
@@ -152,7 +158,6 @@ public abstract class AbstractFactionNpcEntity extends PathAwareEntity implement
         if (homePos != null) {
             nbt.putLong("HomePos", homePos.asLong());
         }
-        nbt.putInt("RangedCooldown", rangedCooldown);
     }
 
     @Override
@@ -161,7 +166,6 @@ public abstract class AbstractFactionNpcEntity extends PathAwareEntity implement
         if (nbt.contains("HomePos")) {
             this.homePos = BlockPos.fromLong(nbt.getLong("HomePos"));
         }
-        this.rangedCooldown = nbt.getInt("RangedCooldown");
     }
 
     @Override

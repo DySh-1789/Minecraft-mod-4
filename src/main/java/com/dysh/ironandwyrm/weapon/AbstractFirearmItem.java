@@ -269,13 +269,13 @@ public class AbstractFirearmItem extends Item implements GeoItem {
                 }
             }
             case ROCKET -> {
-                RocketEntity rocket = new RocketEntity(world, player, properties.damage());
+                RocketEntity rocket = new RocketEntity(world, player, properties.damage(), properties.ammoType().getDragonBonus());
                 rocket.setPosition(muzzle.x, muzzle.y, muzzle.z);
                 rocket.setVelocity(player, player.getPitch(), player.getYaw(), 0.0f, 2.35f, 0.5f);
                 world.spawnEntity(rocket);
             }
             case PLASMA -> {
-                PlasmaBoltEntity bolt = new PlasmaBoltEntity(world, player, properties.damage());
+                PlasmaBoltEntity bolt = new PlasmaBoltEntity(world, player, properties.damage(), properties.ammoType().getDragonBonus());
                 bolt.setPosition(muzzle.x, muzzle.y, muzzle.z);
                 bolt.setVelocity(player, player.getPitch(), player.getYaw(), 0.0f, 2.8f, 0.4f);
                 world.spawnEntity(bolt);
@@ -370,8 +370,9 @@ public class AbstractFirearmItem extends Item implements GeoItem {
             ? String.format("%.1f x%d", properties.damage(), properties.pellets())
             : String.format("%.1f", properties.damage());
         tooltip.add(Text.translatable("tooltip.iron_and_wyrm.damage", dmgStr).formatted(Formatting.GRAY));
+        float effectivePen = Math.min(1.0f, Math.max(properties.armorPenetration(), properties.ammoType().getArmorPenBonus()));
         tooltip.add(Text.translatable("tooltip.iron_and_wyrm.armor_pen",
-            Math.round(properties.armorPenetration() * 100))
+            Math.round(effectivePen * 100))
             .formatted(Formatting.GRAY));
         tooltip.add(Text.translatable("tooltip.iron_and_wyrm.mode",
             Text.translatable(getFireMode(stack, properties).getTranslationKey())).formatted(Formatting.YELLOW));

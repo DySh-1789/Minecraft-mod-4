@@ -31,6 +31,7 @@ public class PlasmaBoltEntity extends ThrownEntity {
     private static final int MAX_AGE = 90;
     private static final double BLAST_RADIUS = 4.0;
     private float damage = 58.0f;
+    private float dragonBonus = 1.35f;
 
     public PlasmaBoltEntity(EntityType<? extends PlasmaBoltEntity> type, World world) {
         super(type, world);
@@ -38,9 +39,14 @@ public class PlasmaBoltEntity extends ThrownEntity {
     }
 
     public PlasmaBoltEntity(World world, LivingEntity owner, float damage) {
+        this(world, owner, damage, 1.35f);
+    }
+
+    public PlasmaBoltEntity(World world, LivingEntity owner, float damage, float dragonBonus) {
         super(ModEntities.PLASMA_BOLT, owner, world);
         this.setNoGravity(true);
         this.damage = damage;
+        this.dragonBonus = dragonBonus;
     }
 
     @Override
@@ -51,6 +57,7 @@ public class PlasmaBoltEntity extends ThrownEntity {
     protected void writeCustomDataToNbt(NbtCompound nbt) {
         super.writeCustomDataToNbt(nbt);
         nbt.putFloat("PlasmaDamage", damage);
+        nbt.putFloat("DragonBonus", dragonBonus);
         nbt.putInt("PlasmaAge", age);
     }
 
@@ -58,10 +65,15 @@ public class PlasmaBoltEntity extends ThrownEntity {
     protected void readCustomDataFromNbt(NbtCompound nbt) {
         super.readCustomDataFromNbt(nbt);
         if (nbt.contains("PlasmaDamage")) {
-            damage = nbt.getFloat("PlasmaDamage");
+            float d = nbt.getFloat("PlasmaDamage");
+            if (Float.isFinite(d) && d >= 0.0f) damage = d;
+        }
+        if (nbt.contains("DragonBonus")) {
+            float b = nbt.getFloat("DragonBonus");
+            if (Float.isFinite(b) && b >= 0.0f) dragonBonus = b;
         }
         if (nbt.contains("PlasmaAge")) {
-            age = nbt.getInt("PlasmaAge");
+            age = Math.max(0, nbt.getInt("PlasmaAge"));
         }
     }
 
@@ -76,6 +88,10 @@ public class PlasmaBoltEntity extends ThrownEntity {
         }
     }
 
+    private float applyDragonBonus(Entity target, float baseDmg) {
+        return target.getType().isIn(com.dysh.ironandwyrm.registry.ModDamageTypes.DRAGONS) ? baseDmg * dragonBonus : baseDmg;
+    }
+
     @Override
     protected void onEntityHit(EntityHitResult hitResult) {
         super.onEntityHit(hitResult);
@@ -88,11 +104,12 @@ public class PlasmaBoltEntity extends ThrownEntity {
             float dmg = (float) (damage * ModConfig.get().firearmDamageMultiplier);
             if (target instanceof DamageTargetPart part) {
                 ownerTarget = part.getOwnerEntity();
-                if (part.applyPartDamage(getDamageSources().indirectMagic(this, getOwner()), dmg, 0.80f) && ownerTarget != null) {
+                float finalDmg = ownerTarget != null ? applyDragonBonus(ownerTarget, dmg) : dmg;
+                if (part.applyPartDamage(getDamageSources().indirectMagic(this, getOwner()), finalDmg, 0.80f) && ownerTarget != null) {
                     ownerTarget.setOnFireFor(5);
                 }
             } else {
-                if (target.damage(getDamageSources().indirectMagic(this, getOwner()), dmg)) {
+                if (target.damage(getDamageSources().indirectMagic(this, getOwner()), applyDragonBonus(target, dmg))) {
                     target.setOnFireFor(5);
                 }
             }
@@ -136,7 +153,7 @@ public class PlasmaBoltEntity extends ThrownEntity {
                     }
                 } else if (e instanceof LivingEntity living && living.isAlive() && !damagedOwners.contains(living)) {
                     float scale = (float) Math.max(0.25, 1.0 - (dist / 5.0));
-                    if (living.damage(getDamageSources().indirectMagic(this, getOwner()), aoeDmg * scale)) {
+                    if (living.damage(getDamageSources().indirectMagic(this, getOwner()), applyDragonBonus(living, aoeDmg * scale))) {
                         living.setOnFireFor(4);
                     }
                     damagedOwners.add(living);
@@ -146,7 +163,8 @@ public class PlasmaBoltEntity extends ThrownEntity {
                 if (damagedOwners.add(entry.getKey())) {
                     double dist = bestPartDist.get(entry.getKey());
                     float scale = (float) Math.max(0.25, 1.0 - (dist / 5.0));
-                    if (entry.getValue().applyPartDamage(getDamageSources().indirectMagic(this, getOwner()), aoeDmg * scale, 0.80f)) {
+                    if (entry.getValue().applyPartDamage(getDamageSources().indirectMagic(this, getOwner()),
+                        applyDragonBonus(entry.getKey(), aoeDmg * scale), 0.80f)) {
                         entry.getKey().setOnFireFor(4);
                     }
                 }

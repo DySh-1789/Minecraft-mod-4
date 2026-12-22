@@ -35,7 +35,7 @@ public final class BallisticsMath {
         if (weakSpot) {
             result *= safeWeakMult;
         }
-        if (!Double.isFinite(result)) {
+        if (!Double.isFinite(result) || result <= 0.0) {
             return 0.0f;
         }
         return (float) Math.max(0.5, result);
@@ -70,7 +70,7 @@ public final class BallisticsMath {
         double armorFactor = 1.0 - Math.min(0.75, effectiveArmor * 0.028);
 
         double result = baseDamage * falloff * armorFactor * safePart * safeBonus;
-        if (!Double.isFinite(result)) {
+        if (!Double.isFinite(result) || result <= 0.0) {
             return 0.0f;
         }
         return (float) Math.max(0.5, result);

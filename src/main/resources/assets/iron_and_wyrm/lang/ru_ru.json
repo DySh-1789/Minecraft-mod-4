@@ -214,5 +214,5 @@
   "message.iron_and_wyrm.gunsmith_hint": "Shift + ПКМ: контракт охотника",
   "message.iron_and_wyrm.contract_accepted": "Контракт принят: %2$sx %1$s (Награда: %3$s изумр., +%4$s реп. Людей)",
   "message.iron_and_wyrm.contract_status": "Активный контракт: %1$s (%2$s/%3$s)",
-  "message.iron_and_wyrm.contract_complete": "Контракт выполнен: %1$s! Получено %2$s изумр. и +%3$s реп. Людей."
+  "message.iron_and_wyrm.contract_complete": "Контракт выполнен: %1$s! Получено %2$s изумр., +%3$s реп. Людей, +%4$s реп. Эльфов."
 }

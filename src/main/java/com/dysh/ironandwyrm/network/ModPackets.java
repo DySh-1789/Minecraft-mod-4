@@ -25,14 +25,15 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Common/server-only packet receiver registration.
- * Fixes M-1 (per-player C2S rate limiting) and null-safe getServer().
- * ZERO client imports so dedicated servers never hit NoClassDefFoundError.
+ * Fixes M-4 (null-safe parsed Identifiers) and M-5 (rate limits on ALL 6 C2S packets).
  */
 public final class ModPackets {
     private static final Map<UUID, Long> LAST_UNLOCK_TICK = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> LAST_CRAFT_TICK = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> LAST_FIRE_TICK = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> LAST_RELOAD_TICK = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> LAST_MODE_TICK = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> LAST_DASH_TICK = new ConcurrentHashMap<>();
 
     private ModPackets() {
     }
@@ -40,8 +41,10 @@ public final class ModPackets {
     public static void clearPlayerState(UUID playerId) {
         LAST_UNLOCK_TICK.remove(playerId);
         LAST_CRAFT_TICK.remove(playerId);
+        LAST_FIRE_TICK.remove(playerId);
         LAST_RELOAD_TICK.remove(playerId);
         LAST_MODE_TICK.remove(playerId);
+        LAST_DASH_TICK.remove(playerId);
     }
 
     private static boolean canAct(ServerPlayerEntity player) {
@@ -61,7 +64,7 @@ public final class ModPackets {
     public static void registerServer() {
         ServerPlayNetworking.registerGlobalReceiver(UnlockEngramPacket.TYPE, (packet, player, responseSender) -> {
             MinecraftServer server = player.getServer();
-            if (server == null) return;
+            if (server == null || packet.engramId() == null) return;
             server.execute(() -> {
                 if (canAct(player) && allowRate(LAST_UNLOCK_TICK, player, 4L)) {
                     ProgressManager.tryUnlock(player, packet.engramId());
@@ -71,7 +74,7 @@ public final class ModPackets {
 
         ServerPlayNetworking.registerGlobalReceiver(CraftStationRecipePacket.TYPE, (packet, player, responseSender) -> {
             MinecraftServer server = player.getServer();
-            if (server == null) return;
+            if (server == null || packet.recipeId() == null) return;
             server.execute(() -> {
                 if (!canAct(player) || !allowRate(LAST_CRAFT_TICK, player, 3L)) {
                     return;
@@ -96,7 +99,7 @@ public final class ModPackets {
             MinecraftServer server = player.getServer();
             if (server == null) return;
             server.execute(() -> {
-                if (!canAct(player)) {
+                if (!canAct(player) || !allowRate(LAST_FIRE_TICK, player, 1L)) {
                     return;
                 }
                 ItemStack held = player.getMainHandStack();
@@ -138,7 +141,7 @@ public final class ModPackets {
             MinecraftServer server = player.getServer();
             if (server == null) return;
             server.execute(() -> {
-                if (canAct(player)) {
+                if (canAct(player) && allowRate(LAST_DASH_TICK, player, 4L)) {
                     ArcaneExoArmorItem.performDash(player);
                 }
             });

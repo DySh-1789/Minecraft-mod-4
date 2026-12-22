@@ -4,6 +4,7 @@ import com.dysh.ironandwyrm.entity.npc.AbstractFactionNpcEntity;
 import com.dysh.ironandwyrm.faction.FactionDiplomacy;
 import com.dysh.ironandwyrm.faction.FactionId;
 import com.dysh.ironandwyrm.registry.ModEntities;
+import com.dysh.ironandwyrm.weapon.ballistics.DamageTargetPart;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
@@ -21,10 +22,12 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.world.World;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * Magic bolt fired by Elf Mages (arcane cyan/purple) and Orc Shamans (fiery hex).
- * Attributes owner, prevents friendly-fire against same/allied factions, and persists NBT cleanly.
+ * Magic bolt fired by Elf Mages and Orc Shamans.
+ * Fixes H-2 (damages DamageTargetPart/DragonPartEntity) and M-7 (persists BoltFaction in NBT
+ * so friendly-fire protection holds even if the shooter dies or unloads), plus NBT validation.
  */
 public class FactionBoltEntity extends ThrownEntity {
     public static final byte KIND_ARCANE = 0;
@@ -34,6 +37,8 @@ public class FactionBoltEntity extends ThrownEntity {
     private static final int MAX_AGE = 65;
 
     private float damage = 9.0f;
+    @Nullable
+    private FactionId shooterFaction = null;
 
     public FactionBoltEntity(EntityType<? extends FactionBoltEntity> type, World world) {
         super(type, world);
@@ -45,6 +50,9 @@ public class FactionBoltEntity extends ThrownEntity {
         this.setNoGravity(true);
         this.dataTracker.set(KIND, kind);
         this.damage = damage;
+        if (owner instanceof AbstractFactionNpcEntity npc) {
+            this.shooterFaction = npc.getFaction();
+        }
     }
 
     @Override
@@ -62,6 +70,9 @@ public class FactionBoltEntity extends ThrownEntity {
         nbt.putByte("BoltKind", getKind());
         nbt.putFloat("BoltDamage", damage);
         nbt.putInt("BoltAge", age);
+        if (shooterFaction != null) {
+            nbt.putString("BoltFaction", shooterFaction.getId());
+        }
     }
 
     @Override
@@ -71,10 +82,16 @@ public class FactionBoltEntity extends ThrownEntity {
             this.dataTracker.set(KIND, nbt.getByte("BoltKind"));
         }
         if (nbt.contains("BoltDamage")) {
-            this.damage = nbt.getFloat("BoltDamage");
+            float d = nbt.getFloat("BoltDamage");
+            if (Float.isFinite(d) && d >= 0.0f) {
+                this.damage = d;
+            }
         }
         if (nbt.contains("BoltAge")) {
-            this.age = nbt.getInt("BoltAge");
+            this.age = Math.max(0, nbt.getInt("BoltAge"));
+        }
+        if (nbt.contains("BoltFaction")) {
+            this.shooterFaction = FactionId.fromId(nbt.getString("BoltFaction"));
         }
     }
 
@@ -94,6 +111,15 @@ public class FactionBoltEntity extends ThrownEntity {
         }
     }
 
+    private void applyHexEffects(LivingEntity target) {
+        if (getKind() == KIND_SHAMAN_HEX) {
+            target.setOnFireFor(3);
+            target.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, 80, 0));
+        } else {
+            target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 50, 0));
+        }
+    }
+
     @Override
     protected void onEntityHit(EntityHitResult hitResult) {
         super.onEntityHit(hitResult);
@@ -103,21 +129,24 @@ public class FactionBoltEntity extends ThrownEntity {
             if (target == owner) {
                 return;
             }
-            if (owner instanceof AbstractFactionNpcEntity shooter && target instanceof AbstractFactionNpcEntity hitNpc) {
-                FactionId sf = shooter.getFaction();
-                FactionId tf = hitNpc.getFaction();
-                if (!FactionDiplomacy.areEnemies(sf, tf)) {
-                    return;
-                }
+            FactionId resolvedFaction = this.shooterFaction != null
+                ? this.shooterFaction
+                : (owner instanceof AbstractFactionNpcEntity s ? s.getFaction() : null);
+
+            if (resolvedFaction != null && target instanceof AbstractFactionNpcEntity hitNpc
+                && !FactionDiplomacy.areEnemies(resolvedFaction, hitNpc.getFaction())) {
+                return;
             }
-            if (target instanceof LivingEntity living) {
+
+            if (target instanceof DamageTargetPart part) {
+                Entity partOwner = part.getOwnerEntity();
+                if (part.applyPartDamage(getDamageSources().indirectMagic(this, owner), damage, 0.4f)
+                    && partOwner instanceof LivingEntity livingOwner) {
+                    applyHexEffects(livingOwner);
+                }
+            } else if (target instanceof LivingEntity living) {
                 if (living.damage(getDamageSources().indirectMagic(this, owner), damage)) {
-                    if (getKind() == KIND_SHAMAN_HEX) {
-                        living.setOnFireFor(3);
-                        living.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, 80, 0));
-                    } else {
-                        living.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 50, 0));
-                    }
+                    applyHexEffects(living);
                 }
             }
             impact();

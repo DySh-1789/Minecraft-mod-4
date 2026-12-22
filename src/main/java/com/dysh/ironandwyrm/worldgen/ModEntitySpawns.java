@@ -119,16 +119,16 @@ public final class ModEntitySpawns {
         SpawnRestriction.register(ModEntities.HUMAN_GUARD, SpawnRestriction.Location.ON_GROUND, Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, ModEntitySpawns::canSpawnNpcPatrol);
         SpawnRestriction.register(ModEntities.ELF_ARCHER, SpawnRestriction.Location.ON_GROUND, Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, ModEntitySpawns::canSpawnNpcPatrol);
         SpawnRestriction.register(ModEntities.ELF_MAGE, SpawnRestriction.Location.ON_GROUND, Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, ModEntitySpawns::canSpawnNpcPatrol);
-        SpawnRestriction.register(ModEntities.ORC_GRUNT, SpawnRestriction.Location.ON_GROUND, Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, ModEntitySpawns::canSpawnNpcPatrol);
-        SpawnRestriction.register(ModEntities.ORC_BERSERKER, SpawnRestriction.Location.ON_GROUND, Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, ModEntitySpawns::canSpawnNpcPatrol);
-        SpawnRestriction.register(ModEntities.ORC_SHAMAN, SpawnRestriction.Location.ON_GROUND, Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, ModEntitySpawns::canSpawnNpcPatrol);
+        SpawnRestriction.register(ModEntities.ORC_GRUNT, SpawnRestriction.Location.ON_GROUND, Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, ModEntitySpawns::canSpawnOrcPatrol);
+        SpawnRestriction.register(ModEntities.ORC_BERSERKER, SpawnRestriction.Location.ON_GROUND, Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, ModEntitySpawns::canSpawnOrcPatrol);
+        SpawnRestriction.register(ModEntities.ORC_SHAMAN, SpawnRestriction.Location.ON_GROUND, Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, ModEntitySpawns::canSpawnOrcPatrol);
 
         BiomeModifications.addSpawn(BiomeSelectors.includeByKey(ModBiomes.FRONTIER_PLAINS), SpawnGroup.CREATURE, ModEntities.HUMAN_GUARD, 4, 1, 2);
         BiomeModifications.addSpawn(BiomeSelectors.includeByKey(ModBiomes.ELVEN_SILVERWOOD), SpawnGroup.CREATURE, ModEntities.ELF_ARCHER, 4, 1, 2);
         BiomeModifications.addSpawn(BiomeSelectors.includeByKey(ModBiomes.ELVEN_SILVERWOOD), SpawnGroup.CREATURE, ModEntities.ELF_MAGE, 2, 1, 1);
-        BiomeModifications.addSpawn(BiomeSelectors.includeByKey(ModBiomes.ORCISH_BADLANDS), SpawnGroup.CREATURE, ModEntities.ORC_GRUNT, 6, 2, 3);
-        BiomeModifications.addSpawn(BiomeSelectors.includeByKey(ModBiomes.ORCISH_BADLANDS), SpawnGroup.CREATURE, ModEntities.ORC_BERSERKER, 3, 1, 2);
-        BiomeModifications.addSpawn(BiomeSelectors.includeByKey(ModBiomes.ORCISH_BADLANDS), SpawnGroup.CREATURE, ModEntities.ORC_SHAMAN, 2, 1, 1);
+        BiomeModifications.addSpawn(BiomeSelectors.includeByKey(ModBiomes.ORCISH_BADLANDS), SpawnGroup.MONSTER, ModEntities.ORC_GRUNT, 14, 2, 3);
+        BiomeModifications.addSpawn(BiomeSelectors.includeByKey(ModBiomes.ORCISH_BADLANDS), SpawnGroup.MONSTER, ModEntities.ORC_BERSERKER, 8, 1, 2);
+        BiomeModifications.addSpawn(BiomeSelectors.includeByKey(ModBiomes.ORCISH_BADLANDS), SpawnGroup.MONSTER, ModEntities.ORC_SHAMAN, 6, 1, 1);
 
         IronAndWyrmMod.LOGGER.debug("Registered biome spawns for Stage 4 bestiary and Stage 5 faction patrols");
     }
@@ -141,6 +141,20 @@ public final class ModEntitySpawns {
         Random random
     ) {
         return world.isSkyVisible(pos) && hasVerticalAirClearance(world, pos, 2)
+            && MobEntity.canMobSpawn(type, world, reason, pos, random);
+    }
+
+    private static boolean canSpawnOrcPatrol(
+        EntityType<? extends MobEntity> type,
+        ServerWorldAccess world,
+        SpawnReason reason,
+        BlockPos pos,
+        Random random
+    ) {
+        return world.getDifficulty() != Difficulty.PEACEFUL
+            && world.getLightLevel(LightType.BLOCK, pos) <= 4
+            && world.isSkyVisible(pos)
+            && hasVerticalAirClearance(world, pos, 2)
             && MobEntity.canMobSpawn(type, world, reason, pos, random);
     }
 }

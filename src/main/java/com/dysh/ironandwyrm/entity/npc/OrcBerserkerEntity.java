@@ -40,9 +40,4 @@ public class OrcBerserkerEntity extends AbstractFactionNpcEntity {
             this.addStatusEffect(new StatusEffectInstance(StatusEffects.STRENGTH, 40, 0, false, false));
         }
     }
-
-    @Override
-    public boolean tryAttack(Entity target) {
-        return super.tryAttack(target);
-    }
 }

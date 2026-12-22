@@ -138,4 +138,46 @@ class AuditRegressionTest {
             assertTrue(lang.has("death.attack.iron_and_wyrm.ballistic.item"), locale + " missing ballistic.item death message");
         }
     }
+
+    @Test
+    void stage5AuditGuardsAndBehavioralChecks() throws Exception {
+        // Behavioral: StationRecipe compact constructor rejects bad args directly
+        assertThrows(IllegalArgumentException.class, () ->
+            new StationRecipe(new Identifier("iron_and_wyrm", "t"), com.dysh.ironandwyrm.recipe.StationType.FABRICATOR,
+                null, -1, java.util.List.of(new StationRecipe.IngredientEntry(new Identifier("minecraft", "iron_ingot"), 1)),
+                new Identifier("minecraft", "iron_block"), 1)
+        );
+        assertThrows(IllegalArgumentException.class, () ->
+            new StationRecipe(new Identifier("iron_and_wyrm", "t2"), com.dysh.ironandwyrm.recipe.StationType.FABRICATOR,
+                null, 0, java.util.List.of(), new Identifier("minecraft", "iron_block"), 1)
+        );
+
+        // Behavioral: BallisticsMath returns 0.0f when bonusMult == 0.0f
+        assertEquals(0.0f, BallisticsMath.computeEffectiveDamage(20.0f, 10.0, 20.0, 40.0, 0.0, 0.0f, false, 1.5f, 0.0f));
+        assertEquals(0.0f, BallisticsMath.computePartDamage(20.0f, 10.0, 20.0, 40.0, 0.0, 0.0f, 2.0f, 0.0f));
+
+        // Behavioral: contract_complete carries %4$s Elves bonus in both locales
+        for (String locale : java.util.List.of("en_us.json", "ru_ru.json")) {
+            com.google.gson.JsonObject lang = com.google.gson.JsonParser.parseString(
+                Files.readString(Path.of("src/main/resources/assets/iron_and_wyrm/lang/" + locale))
+            ).getAsJsonObject();
+            assertTrue(lang.get("message.iron_and_wyrm.contract_complete").getAsString().contains("%4$s"),
+                locale + " contract_complete must include Elves bonus %4$s");
+        }
+
+        // H-5: ClientTracerManager dispatches addParticle onto main client thread
+        String tracer = Files.readString(Path.of("src/main/java/com/dysh/ironandwyrm/client/ClientTracerManager.java"));
+        assertTrue(tracer.contains("client.execute("), "ClientTracerManager must dispatch addParticle on main client thread");
+
+        // M-4: C2S Identifier packets use bounded readString + tryParse
+        String craftPkt = Files.readString(Path.of("src/main/java/com/dysh/ironandwyrm/network/packet/CraftStationRecipePacket.java"));
+        String unlockPkt = Files.readString(Path.of("src/main/java/com/dysh/ironandwyrm/network/packet/UnlockEngramPacket.java"));
+        assertFalse(craftPkt.contains("readIdentifier()"));
+        assertFalse(unlockPkt.contains("readIdentifier()"));
+
+        // H-2 & M-7: FactionBoltEntity handles DamageTargetPart and persists BoltFaction
+        String bolt = Files.readString(Path.of("src/main/java/com/dysh/ironandwyrm/entity/projectile/FactionBoltEntity.java"));
+        assertTrue(bolt.contains("DamageTargetPart"));
+        assertTrue(bolt.contains("BoltFaction"));
+    }
 }

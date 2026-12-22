@@ -45,7 +45,7 @@ public class HumanGuardEntity extends AbstractFactionNpcEntity implements Ranged
             return;
         }
         Vec3d origin = this.getEyePos();
-        Vec3d aim = target.getBodyY(0.6) > 0 ? new Vec3d(target.getX(), target.getBodyY(0.6), target.getZ()) : target.getEyePos();
+        Vec3d aim = new Vec3d(target.getX(), target.getBodyY(0.6), target.getZ());
         if (HitscanBallistics.raycastBlocks(sw, origin, aim, this).getType() != HitResult.Type.MISS) {
             return;
         }

@@ -75,6 +75,9 @@ public class ArcaneExoArmorItem extends ArmorItem {
             || source.isOf(DamageTypes.DRY_OUT)
             || source.isOf(DamageTypes.FREEZE)
             || source.isOf(DamageTypes.ON_FIRE)
+            || source.isOf(DamageTypes.IN_FIRE)
+            || source.isOf(DamageTypes.LAVA)
+            || source.isOf(DamageTypes.HOT_FLOOR)
             || source.isOf(DamageTypes.WITHER)
             || source.isOf(DamageTypes.MAGIC)
             || source.isOf(DamageTypes.INDIRECT_MAGIC));
@@ -158,7 +161,11 @@ public class ArcaneExoArmorItem extends ArmorItem {
         if (nbt == null || !nbt.contains(NBT_SHIELD)) {
             return MAX_SHIELD;
         }
-        return Math.max(0.0f, Math.min(MAX_SHIELD, nbt.getFloat(NBT_SHIELD)));
+        float raw = nbt.getFloat(NBT_SHIELD);
+        if (!Float.isFinite(raw)) {
+            return 0.0f;
+        }
+        return Math.max(0.0f, Math.min(MAX_SHIELD, raw));
     }
 
     public static void setShield(ItemStack chest, float value) {
