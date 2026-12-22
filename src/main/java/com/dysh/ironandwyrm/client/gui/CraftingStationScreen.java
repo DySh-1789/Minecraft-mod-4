@@ -1,0 +1,166 @@
+package com.dysh.ironandwyrm.client.gui;
+
+import com.dysh.ironandwyrm.block.entity.CraftingStationBlockEntity;
+import com.dysh.ironandwyrm.client.ClientPlayerDataCache;
+import com.dysh.ironandwyrm.network.packet.CraftStationRecipePacket;
+import com.dysh.ironandwyrm.progression.PlayerProgressData;
+import com.dysh.ironandwyrm.progression.ProgressManager;
+import com.dysh.ironandwyrm.recipe.StationRecipe;
+import com.dysh.ironandwyrm.recipe.StationRecipeManager;
+import com.dysh.ironandwyrm.screen.CraftingStationScreenHandler;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.ingame.HandledScreen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.registry.Registries;
+import net.minecraft.screen.slot.Slot;
+import net.minecraft.text.Text;
+
+import java.util.List;
+
+@Environment(EnvType.CLIENT)
+public class CraftingStationScreen extends HandledScreen<CraftingStationScreenHandler> {
+    private List<StationRecipe> recipes = List.of();
+    private int selectedIndex = 0;
+    private ButtonWidget craftButton;
+
+    public CraftingStationScreen(CraftingStationScreenHandler handler, PlayerInventory inventory, Text title) {
+        super(handler, inventory, title);
+        this.backgroundWidth = 230;
+        this.backgroundHeight = 214;
+        this.playerInventoryTitleX = 35;
+        this.playerInventoryTitleY = 121;
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        this.recipes = StationRecipeManager.getForStation(this.handler.getStationType());
+        this.selectedIndex = 0;
+
+        this.craftButton = this.addDrawableChild(ButtonWidget.builder(
+            Text.translatable("screen.iron_and_wyrm.craft"),
+            btn -> {
+                if (selectedIndex >= 0 && selectedIndex < recipes.size()) {
+                    StationRecipe recipe = recipes.get(selectedIndex);
+                    ClientPlayNetworking.send(new CraftStationRecipePacket(this.handler.getStationPos(), recipe.id()));
+                }
+            }
+        ).dimensions(this.x + 126, this.y + 98, 94, 18).build());
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        int listX = this.x + 8;
+        int listY = this.y + 20;
+        for (int i = 0; i < Math.min(recipes.size(), 5); i++) {
+            int rowY = listY + i * 20;
+            if (mouseX >= listX && mouseX <= listX + 112 && mouseY >= rowY && mouseY <= rowY + 18) {
+                this.selectedIndex = i;
+                return true;
+            }
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    protected void drawBackground(DrawContext context, float delta, int mouseX, int mouseY) {
+        int left = this.x;
+        int top = this.y;
+
+        // Outer frame
+        context.fill(left, top, left + this.backgroundWidth, top + this.backgroundHeight, 0xEE1A1E26);
+        context.drawBorder(left, top, this.backgroundWidth, this.backgroundHeight, 0xFF54627A);
+
+        // Slot backgrounds
+        for (Slot slot : this.handler.slots) {
+            context.fill(left + slot.x - 1, top + slot.y - 1, left + slot.x + 17, top + slot.y + 17, 0xFF282E3A);
+            context.drawBorder(left + slot.x - 1, top + slot.y - 1, 18, 18, 0xFF475166);
+        }
+
+        // Fuel bar for Fabricator / Arcane Replicator
+        if (this.handler.getStationType().usesFuel()) {
+            int barX = left + 126;
+            int barY = top + 24;
+            int barW = 64;
+            int barH = 10;
+            context.fill(barX, barY, barX + barW, barY + barH, 0xFF101318);
+            int filled = (int) ((double) this.handler.getFuel() / this.handler.getMaxFuel() * barW);
+            int fuelColor = this.handler.getStationType().getMaxTier() >= 4 ? 0xFF8C52FF : 0xFFE38B29;
+            context.fill(barX, barY, barX + Math.min(barW, filled), barY + barH, fuelColor);
+            context.drawBorder(barX, barY, barW, barH, 0xFF4E5B73);
+        }
+
+        // Recipe list
+        PlayerProgressData progress = ClientPlayerDataCache.getProgress();
+        int listX = left + 8;
+        int listY = top + 20;
+        for (int i = 0; i < Math.min(recipes.size(), 5); i++) {
+            StationRecipe recipe = recipes.get(i);
+            int rowY = listY + i * 20;
+            boolean unlocked = ProgressManager.hasRecipeAccess(progress, recipe.requiredEngram());
+            int bg = (i == selectedIndex) ? 0xFF303C52 : 0xFF222733;
+            int border = unlocked ? 0xFF4FB86D : 0xFF994444;
+            context.fill(listX, rowY, listX + 112, rowY + 18, bg);
+            context.drawBorder(listX, rowY, 112, 18, border);
+
+            Item outItem = Registries.ITEM.get(recipe.outputItem());
+            context.drawItem(new ItemStack(outItem, recipe.outputCount()), listX + 1, rowY + 1);
+            String name = this.textRenderer.trimToWidth(outItem.getName().getString(), 86);
+            context.drawTextWithShadow(this.textRenderer, name, listX + 20, rowY + 5, unlocked ? 0xFFE8ECF5 : 0xFF9E7B7B);
+        }
+
+        // Selected recipe details
+        if (selectedIndex >= 0 && selectedIndex < recipes.size() && this.client != null && this.client.player != null) {
+            StationRecipe recipe = recipes.get(selectedIndex);
+            boolean unlocked = ProgressManager.hasRecipeAccess(progress, recipe.requiredEngram());
+            boolean hasFuel = !this.handler.getStationType().usesFuel() || this.handler.getFuel() >= recipe.fuelCost();
+            boolean hasAllIngredients = true;
+
+            int ingY = top + 42;
+            for (StationRecipe.IngredientEntry entry : recipe.ingredients()) {
+                Item item = Registries.ITEM.get(entry.itemId());
+                int owned = CraftingStationBlockEntity.countItem(this.client.player.getInventory(), item);
+                boolean enough = owned >= entry.count();
+                if (!enough) {
+                    hasAllIngredients = false;
+                }
+                String line = this.textRenderer.trimToWidth(item.getName().getString(), 58) + " " + owned + "/" + entry.count();
+                context.drawTextWithShadow(this.textRenderer, line, left + 126, ingY, enough ? 0xFF7CE899 : 0xFFE06C6C);
+                ingY += 11;
+            }
+            if (this.handler.getStationType().usesFuel() && recipe.fuelCost() > 0) {
+                context.drawTextWithShadow(
+                    this.textRenderer,
+                    Text.translatable("screen.iron_and_wyrm.fuel_cost", recipe.fuelCost()),
+                    left + 126, top + 86,
+                    hasFuel ? 0xFF9EE4FF : 0xFFE06C6C
+                );
+            }
+
+            this.craftButton.active = unlocked && hasFuel && hasAllIngredients;
+            this.craftButton.setMessage(unlocked
+                ? Text.translatable("screen.iron_and_wyrm.craft")
+                : Text.translatable("screen.iron_and_wyrm.engram_required"));
+        } else if (this.craftButton != null) {
+            this.craftButton.active = false;
+        }
+    }
+
+    @Override
+    protected void drawForeground(DrawContext context, int mouseX, int mouseY) {
+        context.drawTextWithShadow(this.textRenderer, this.title, 8, 7, 0xFFF2D28B);
+        context.drawTextWithShadow(this.textRenderer, this.playerInventoryTitle, this.playerInventoryTitleX, this.playerInventoryTitleY, 0xFFB5BECC);
+    }
+
+    @Override
+    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        super.render(context, mouseX, mouseY, delta);
+        this.drawMouseoverTooltip(context, mouseX, mouseY);
+    }
+}

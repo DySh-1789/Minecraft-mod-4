@@ -1,0 +1,66 @@
+package com.dysh.ironandwyrm.datagen;
+
+import com.dysh.ironandwyrm.registry.ModBlocks;
+import com.dysh.ironandwyrm.registry.ModItems;
+import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricModelProvider;
+import net.minecraft.block.Block;
+import net.minecraft.data.client.BlockStateModelGenerator;
+import net.minecraft.data.client.BlockStateVariant;
+import net.minecraft.data.client.ItemModelGenerator;
+import net.minecraft.data.client.Models;
+import net.minecraft.data.client.TextureKey;
+import net.minecraft.data.client.TextureMap;
+import net.minecraft.data.client.VariantSettings;
+import net.minecraft.data.client.VariantsBlockStateSupplier;
+import net.minecraft.item.Item;
+import net.minecraft.util.Identifier;
+
+public class ModModelProvider extends FabricModelProvider {
+    public ModModelProvider(FabricDataOutput output) {
+        super(output);
+    }
+
+    @Override
+    public void generateBlockStateModels(BlockStateModelGenerator gen) {
+        gen.registerSimpleCubeAll(ModBlocks.SULFUR_ORE);
+        gen.registerSimpleCubeAll(ModBlocks.DEEPSLATE_SULFUR_ORE);
+        gen.registerSimpleCubeAll(ModBlocks.SALTPETER_ORE);
+        gen.registerSimpleCubeAll(ModBlocks.DEEPSLATE_SALTPETER_ORE);
+        gen.registerSimpleCubeAll(ModBlocks.OIL_SHALE_ORE);
+        gen.registerSimpleCubeAll(ModBlocks.DEEPSLATE_OIL_SHALE_ORE);
+        gen.registerSimpleCubeAll(ModBlocks.TUNGSTEN_ORE);
+        gen.registerSimpleCubeAll(ModBlocks.DEEPSLATE_TUNGSTEN_ORE);
+        gen.registerSimpleCubeAll(ModBlocks.MYTHRIL_ORE);
+        gen.registerSimpleCubeAll(ModBlocks.DEEPSLATE_MYTHRIL_ORE);
+
+        gen.registerSimpleCubeAll(ModBlocks.SULFUR_BLOCK);
+        gen.registerSimpleCubeAll(ModBlocks.TUNGSTEN_BLOCK);
+        gen.registerSimpleCubeAll(ModBlocks.MYTHRIL_BLOCK);
+        gen.registerSimpleCubeAll(ModBlocks.MANA_CRYSTAL_BLOCK);
+        gen.registerSimpleCubeAll(ModBlocks.MANA_CRYSTAL_CLUSTER);
+
+        registerStation(gen, ModBlocks.GUNSMITH_BENCH);
+        registerStation(gen, ModBlocks.FABRICATOR);
+        registerStation(gen, ModBlocks.ARCANE_REPLICATOR);
+    }
+
+    private static void registerStation(BlockStateModelGenerator gen, Block block) {
+        TextureMap textures = new TextureMap()
+            .put(TextureKey.TOP, TextureMap.getSubId(block, "_top"))
+            .put(TextureKey.SIDE, TextureMap.getSubId(block, "_side"))
+            .put(TextureKey.FRONT, TextureMap.getSubId(block, "_front"));
+        Identifier modelId = Models.ORIENTABLE.upload(block, textures, gen.modelCollector);
+        gen.blockStateCollector.accept(
+            VariantsBlockStateSupplier.create(block, BlockStateVariant.create().put(VariantSettings.MODEL, modelId))
+                .coordinate(BlockStateModelGenerator.createNorthDefaultHorizontalRotationStates())
+        );
+    }
+
+    @Override
+    public void generateItemModels(ItemModelGenerator gen) {
+        for (Item item : ModItems.getAll()) {
+            gen.register(item, Models.GENERATED);
+        }
+    }
+}

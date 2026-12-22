@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "G": {
+      "item": "iron_and_wyrm:gunsmith_bench"
+    },
+    "P": {
+      "item": "iron_and_wyrm:polymer"
+    },
+    "R": {
+      "item": "minecraft:redstone_block"
+    },
+    "T": {
+      "item": "iron_and_wyrm:tungsten_ingot"
+    }
+  },
+  "pattern": [
+    "TTT",
+    "RGR",
+    "TPT"
+  ],
+  "result": {
+    "item": "iron_and_wyrm:fabricator"
+  }
+}

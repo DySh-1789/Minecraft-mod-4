@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:blasting",
+  "category": "misc",
+  "cookingtime": 100,
+  "experience": 1.5,
+  "group": "mythril",
+  "ingredient": {
+    "item": "iron_and_wyrm:raw_mythril"
+  },
+  "result": "iron_and_wyrm:mythril_ingot"
+}

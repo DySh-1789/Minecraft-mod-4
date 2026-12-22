@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "cookingtime": 200,
+  "experience": 1.5,
+  "group": "mythril",
+  "ingredient": {
+    "item": "iron_and_wyrm:deepslate_mythril_ore"
+  },
+  "result": "iron_and_wyrm:mythril_ingot"
+}

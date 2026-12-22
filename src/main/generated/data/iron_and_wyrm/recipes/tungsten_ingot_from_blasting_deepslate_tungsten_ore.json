@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:blasting",
+  "category": "misc",
+  "cookingtime": 100,
+  "experience": 1.0,
+  "group": "tungsten",
+  "ingredient": {
+    "item": "iron_and_wyrm:deepslate_tungsten_ore"
+  },
+  "result": "iron_and_wyrm:tungsten_ingot"
+}

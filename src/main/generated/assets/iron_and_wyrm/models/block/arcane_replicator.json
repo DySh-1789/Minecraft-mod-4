@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "iron_and_wyrm:block/arcane_replicator_front",
+    "side": "iron_and_wyrm:block/arcane_replicator_side",
+    "top": "iron_and_wyrm:block/arcane_replicator_top"
+  }
+}

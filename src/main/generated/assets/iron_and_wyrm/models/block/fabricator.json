@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "iron_and_wyrm:block/fabricator_front",
+    "side": "iron_and_wyrm:block/fabricator_side",
+    "top": "iron_and_wyrm:block/fabricator_top"
+  }
+}

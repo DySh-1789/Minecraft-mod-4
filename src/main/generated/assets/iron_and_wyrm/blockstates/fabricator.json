@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "iron_and_wyrm:block/fabricator",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "iron_and_wyrm:block/fabricator"
+    },
+    "facing=south": {
+      "model": "iron_and_wyrm:block/fabricator",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "iron_and_wyrm:block/fabricator",
+      "y": 270
+    }
+  }
+}

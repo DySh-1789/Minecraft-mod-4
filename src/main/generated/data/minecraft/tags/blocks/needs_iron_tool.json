@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "iron_and_wyrm:tungsten_ore",
+    "iron_and_wyrm:deepslate_tungsten_ore",
+    "iron_and_wyrm:tungsten_block",
+    "iron_and_wyrm:mana_crystal_block",
+    "iron_and_wyrm:mana_crystal_cluster",
+    "iron_and_wyrm:fabricator"
+  ]
+}

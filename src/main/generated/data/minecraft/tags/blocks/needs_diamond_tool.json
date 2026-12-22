@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "iron_and_wyrm:mythril_ore",
+    "iron_and_wyrm:deepslate_mythril_ore",
+    "iron_and_wyrm:mythril_block",
+    "iron_and_wyrm:arcane_replicator"
+  ]
+}

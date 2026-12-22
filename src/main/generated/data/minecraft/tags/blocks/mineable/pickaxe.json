@@ -1,0 +1,23 @@
+{
+  "replace": false,
+  "values": [
+    "iron_and_wyrm:sulfur_ore",
+    "iron_and_wyrm:deepslate_sulfur_ore",
+    "iron_and_wyrm:saltpeter_ore",
+    "iron_and_wyrm:deepslate_saltpeter_ore",
+    "iron_and_wyrm:oil_shale_ore",
+    "iron_and_wyrm:deepslate_oil_shale_ore",
+    "iron_and_wyrm:tungsten_ore",
+    "iron_and_wyrm:deepslate_tungsten_ore",
+    "iron_and_wyrm:mythril_ore",
+    "iron_and_wyrm:deepslate_mythril_ore",
+    "iron_and_wyrm:sulfur_block",
+    "iron_and_wyrm:tungsten_block",
+    "iron_and_wyrm:mythril_block",
+    "iron_and_wyrm:mana_crystal_block",
+    "iron_and_wyrm:mana_crystal_cluster",
+    "iron_and_wyrm:gunsmith_bench",
+    "iron_and_wyrm:fabricator",
+    "iron_and_wyrm:arcane_replicator"
+  ]
+}
