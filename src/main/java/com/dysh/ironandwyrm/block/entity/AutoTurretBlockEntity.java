@@ -145,7 +145,9 @@ public class AutoTurretBlockEntity extends BlockEntity implements GeoBlockEntity
         List<LivingEntity> targets = serverWorld.getEntitiesByClass(
             LivingEntity.class,
             scanBox,
-            e -> e.isAlive() && e instanceof HostileEntity && e.squaredDistanceTo(origin) <= RANGE * RANGE
+            e -> e.isAlive()
+                && (e instanceof HostileEntity || (e instanceof com.dysh.ironandwyrm.entity.npc.AbstractFactionNpcEntity npc && npc.isTurretTarget()))
+                && e.squaredDistanceTo(origin) <= RANGE * RANGE
         );
         if (targets.isEmpty()) {
             return;

@@ -74,6 +74,19 @@ public class IronAndWyrmClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.WYVERN, ctx -> new com.dysh.ironandwyrm.client.render.CreatureGeoRenderer<>(ctx, "wyvern", true, 1.0f));
         EntityRendererRegistry.register(ModEntities.DIRE_WOLF, ctx -> new com.dysh.ironandwyrm.client.render.CreatureGeoRenderer<>(ctx, "dire_wolf", true, 0.6f));
 
+        // Stage 5 sentient faction NPCs & magic bolts
+        EntityRendererRegistry.register(ModEntities.FACTION_BOLT, com.dysh.ironandwyrm.client.render.FactionBoltRenderer::new);
+        EntityRendererRegistry.register(ModEntities.ELF_CITIZEN, ctx -> new com.dysh.ironandwyrm.client.render.NpcGeoRenderer<>(ctx, "elf_citizen", 0.98f));
+        EntityRendererRegistry.register(ModEntities.ELF_ARCHER, ctx -> new com.dysh.ironandwyrm.client.render.NpcGeoRenderer<>(ctx, "elf_archer", 0.98f));
+        EntityRendererRegistry.register(ModEntities.ELF_MAGE, ctx -> new com.dysh.ironandwyrm.client.render.NpcGeoRenderer<>(ctx, "elf_mage", 0.98f));
+        EntityRendererRegistry.register(ModEntities.HUMAN_CITIZEN, ctx -> new com.dysh.ironandwyrm.client.render.NpcGeoRenderer<>(ctx, "human_citizen", 1.0f));
+        EntityRendererRegistry.register(ModEntities.HUMAN_GUARD, ctx -> new com.dysh.ironandwyrm.client.render.NpcGeoRenderer<>(ctx, "human_guard", 1.02f));
+        EntityRendererRegistry.register(ModEntities.HUMAN_GUNSMITH, ctx -> new com.dysh.ironandwyrm.client.render.NpcGeoRenderer<>(ctx, "human_gunsmith", 1.0f));
+        EntityRendererRegistry.register(ModEntities.ORC_GRUNT, ctx -> new com.dysh.ironandwyrm.client.render.NpcGeoRenderer<>(ctx, "orc_grunt", 1.12f));
+        EntityRendererRegistry.register(ModEntities.ORC_BERSERKER, ctx -> new com.dysh.ironandwyrm.client.render.NpcGeoRenderer<>(ctx, "orc_berserker", 1.14f));
+        EntityRendererRegistry.register(ModEntities.ORC_SHAMAN, ctx -> new com.dysh.ironandwyrm.client.render.NpcGeoRenderer<>(ctx, "orc_shaman", 1.08f));
+        EntityRendererRegistry.register(ModEntities.ORC_WARLORD, ctx -> new com.dysh.ironandwyrm.client.render.NpcGeoRenderer<>(ctx, "orc_warlord", 1.38f));
+
         BlockRenderLayerMap.INSTANCE.putBlocks(
             RenderLayer.getCutout(),
             ModBlocks.SILVERWOOD_SAPLING,

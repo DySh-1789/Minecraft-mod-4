@@ -189,12 +189,49 @@ public final class ModEntities {
             .build()
     );
 
+    // === STAGE 5: FACTION PROJECTILE & 10 NPC CLASSES ===
+    public static final EntityType<com.dysh.ironandwyrm.entity.projectile.FactionBoltEntity> FACTION_BOLT = Registry.register(
+        Registries.ENTITY_TYPE,
+        new Identifier(IronAndWyrmMod.MOD_ID, "faction_bolt"),
+        FabricEntityTypeBuilder.<com.dysh.ironandwyrm.entity.projectile.FactionBoltEntity>create(SpawnGroup.MISC, com.dysh.ironandwyrm.entity.projectile.FactionBoltEntity::new)
+            .dimensions(EntityDimensions.fixed(0.4f, 0.4f))
+            .trackRangeBlocks(64)
+            .trackedUpdateRate(2)
+            .build()
+    );
+
+    public static final EntityType<com.dysh.ironandwyrm.entity.npc.ElfCitizenEntity> ELF_CITIZEN = registerNpc("elf_citizen", com.dysh.ironandwyrm.entity.npc.ElfCitizenEntity::new, 0.6f, 1.95f);
+    public static final EntityType<com.dysh.ironandwyrm.entity.npc.ElfArcherEntity> ELF_ARCHER = registerNpc("elf_archer", com.dysh.ironandwyrm.entity.npc.ElfArcherEntity::new, 0.6f, 1.95f);
+    public static final EntityType<com.dysh.ironandwyrm.entity.npc.ElfMageEntity> ELF_MAGE = registerNpc("elf_mage", com.dysh.ironandwyrm.entity.npc.ElfMageEntity::new, 0.6f, 1.95f);
+
+    public static final EntityType<com.dysh.ironandwyrm.entity.npc.HumanCitizenEntity> HUMAN_CITIZEN = registerNpc("human_citizen", com.dysh.ironandwyrm.entity.npc.HumanCitizenEntity::new, 0.6f, 1.95f);
+    public static final EntityType<com.dysh.ironandwyrm.entity.npc.HumanGuardEntity> HUMAN_GUARD = registerNpc("human_guard", com.dysh.ironandwyrm.entity.npc.HumanGuardEntity::new, 0.6f, 1.95f);
+    public static final EntityType<com.dysh.ironandwyrm.entity.npc.HumanGunsmithEntity> HUMAN_GUNSMITH = registerNpc("human_gunsmith", com.dysh.ironandwyrm.entity.npc.HumanGunsmithEntity::new, 0.6f, 1.95f);
+
+    public static final EntityType<com.dysh.ironandwyrm.entity.npc.OrcGruntEntity> ORC_GRUNT = registerNpc("orc_grunt", com.dysh.ironandwyrm.entity.npc.OrcGruntEntity::new, 0.8f, 2.05f);
+    public static final EntityType<com.dysh.ironandwyrm.entity.npc.OrcBerserkerEntity> ORC_BERSERKER = registerNpc("orc_berserker", com.dysh.ironandwyrm.entity.npc.OrcBerserkerEntity::new, 0.8f, 2.05f);
+    public static final EntityType<com.dysh.ironandwyrm.entity.npc.OrcShamanEntity> ORC_SHAMAN = registerNpc("orc_shaman", com.dysh.ironandwyrm.entity.npc.OrcShamanEntity::new, 0.75f, 2.0f);
+    public static final EntityType<com.dysh.ironandwyrm.entity.npc.OrcWarlordEntity> ORC_WARLORD = registerNpc("orc_warlord", com.dysh.ironandwyrm.entity.npc.OrcWarlordEntity::new, 1.05f, 2.45f);
+
+    private static <T extends com.dysh.ironandwyrm.entity.npc.AbstractFactionNpcEntity> EntityType<T> registerNpc(
+        String id, EntityType.EntityFactory<T> factory, float w, float h
+    ) {
+        return Registry.register(
+            Registries.ENTITY_TYPE,
+            new Identifier(IronAndWyrmMod.MOD_ID, id),
+            FabricEntityTypeBuilder.create(SpawnGroup.CREATURE, factory)
+                .dimensions(EntityDimensions.fixed(w, h))
+                .trackRangeBlocks(64)
+                .build()
+        );
+    }
+
     private ModEntities() {
     }
 
     public static void register() {
         registerAttributes();
-        IronAndWyrmMod.LOGGER.debug("Registered entities (projectiles, dragons, bestiary) for {}", IronAndWyrmMod.MOD_ID);
+        IronAndWyrmMod.LOGGER.debug("Registered entities (projectiles, dragons, bestiary, NPC factions) for {}", IronAndWyrmMod.MOD_ID);
     }
 
     private static void registerAttributes() {
@@ -207,5 +244,16 @@ public final class ModEntities {
         FabricDefaultAttributeRegistry.register(ARCANE_GOLEM, ArcaneGolemEntity.createAttributes());
         FabricDefaultAttributeRegistry.register(WYVERN, WyvernEntity.createAttributes());
         FabricDefaultAttributeRegistry.register(DIRE_WOLF, DireWolfEntity.createAttributes());
+
+        FabricDefaultAttributeRegistry.register(ELF_CITIZEN, com.dysh.ironandwyrm.entity.npc.ElfCitizenEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(ELF_ARCHER, com.dysh.ironandwyrm.entity.npc.ElfArcherEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(ELF_MAGE, com.dysh.ironandwyrm.entity.npc.ElfMageEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(HUMAN_CITIZEN, com.dysh.ironandwyrm.entity.npc.HumanCitizenEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(HUMAN_GUARD, com.dysh.ironandwyrm.entity.npc.HumanGuardEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(HUMAN_GUNSMITH, com.dysh.ironandwyrm.entity.npc.HumanGunsmithEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(ORC_GRUNT, com.dysh.ironandwyrm.entity.npc.OrcGruntEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(ORC_BERSERKER, com.dysh.ironandwyrm.entity.npc.OrcBerserkerEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(ORC_SHAMAN, com.dysh.ironandwyrm.entity.npc.OrcShamanEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(ORC_WARLORD, com.dysh.ironandwyrm.entity.npc.OrcWarlordEntity.createAttributes());
     }
 }

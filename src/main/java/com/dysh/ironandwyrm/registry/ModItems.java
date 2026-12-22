@@ -160,6 +160,18 @@ public final class ModItems {
     public static final Item WYVERN_SPAWN_EGG = register("wyvern_spawn_egg", new net.minecraft.item.SpawnEggItem(ModEntities.WYVERN, 0x3C5942, 0x80E86B, new Item.Settings()));
     public static final Item DIRE_WOLF_SPAWN_EGG = register("dire_wolf_spawn_egg", new net.minecraft.item.SpawnEggItem(ModEntities.DIRE_WOLF, 0x4A4E54, 0xC7D2DE, new Item.Settings()));
 
+    // === STAGE 5: FACTION NPC SPAWN EGGS ===
+    public static final Item ELF_CITIZEN_SPAWN_EGG = register("elf_citizen_spawn_egg", new net.minecraft.item.SpawnEggItem(ModEntities.ELF_CITIZEN, 0xD9F0E6, 0x49B08A, new Item.Settings()));
+    public static final Item ELF_ARCHER_SPAWN_EGG = register("elf_archer_spawn_egg", new net.minecraft.item.SpawnEggItem(ModEntities.ELF_ARCHER, 0x2F785D, 0xD4F5E6, new Item.Settings()));
+    public static final Item ELF_MAGE_SPAWN_EGG = register("elf_mage_spawn_egg", new net.minecraft.item.SpawnEggItem(ModEntities.ELF_MAGE, 0x3D62B8, 0x8EF0FF, new Item.Settings()));
+    public static final Item HUMAN_CITIZEN_SPAWN_EGG = register("human_citizen_spawn_egg", new net.minecraft.item.SpawnEggItem(ModEntities.HUMAN_CITIZEN, 0x8A6A4E, 0x4A6FA5, new Item.Settings()));
+    public static final Item HUMAN_GUARD_SPAWN_EGG = register("human_guard_spawn_egg", new net.minecraft.item.SpawnEggItem(ModEntities.HUMAN_GUARD, 0x3B4C66, 0xC9D1DC, new Item.Settings()));
+    public static final Item HUMAN_GUNSMITH_SPAWN_EGG = register("human_gunsmith_spawn_egg", new net.minecraft.item.SpawnEggItem(ModEntities.HUMAN_GUNSMITH, 0x5C4030, 0xD9A243, new Item.Settings()));
+    public static final Item ORC_GRUNT_SPAWN_EGG = register("orc_grunt_spawn_egg", new net.minecraft.item.SpawnEggItem(ModEntities.ORC_GRUNT, 0x4A6633, 0x6E6E6E, new Item.Settings()));
+    public static final Item ORC_BERSERKER_SPAWN_EGG = register("orc_berserker_spawn_egg", new net.minecraft.item.SpawnEggItem(ModEntities.ORC_BERSERKER, 0x597336, 0xB83227, new Item.Settings()));
+    public static final Item ORC_SHAMAN_SPAWN_EGG = register("orc_shaman_spawn_egg", new net.minecraft.item.SpawnEggItem(ModEntities.ORC_SHAMAN, 0x40542B, 0xFF8C24, new Item.Settings()));
+    public static final Item ORC_WARLORD_SPAWN_EGG = register("orc_warlord_spawn_egg", new net.minecraft.item.SpawnEggItem(ModEntities.ORC_WARLORD, 0x2F3B24, 0xFF4733, new Item.Settings()));
+
     private ModItems() {
     }
 

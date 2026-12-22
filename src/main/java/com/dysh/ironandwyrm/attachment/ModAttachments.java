@@ -23,6 +23,13 @@ public final class ModAttachments {
             .copyOnDeath()
             .buildAndRegister(new Identifier(IronAndWyrmMod.MOD_ID, "faction_reputation"));
 
+    public static final AttachmentType<com.dysh.ironandwyrm.faction.HunterContractData> HUNTER_CONTRACT =
+        AttachmentRegistry.<com.dysh.ironandwyrm.faction.HunterContractData>builder()
+            .initializer(com.dysh.ironandwyrm.faction.HunterContractData::none)
+            .persistent(com.dysh.ironandwyrm.faction.HunterContractData.CODEC)
+            .copyOnDeath()
+            .buildAndRegister(new Identifier(IronAndWyrmMod.MOD_ID, "hunter_contract"));
+
     private ModAttachments() {
     }
 
