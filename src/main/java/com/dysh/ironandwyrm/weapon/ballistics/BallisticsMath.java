@@ -77,7 +77,8 @@ public final class BallisticsMath {
     }
 
     public static double computeFalloff(double distance, double effectiveRange, double maxRange) {
-        if (!Double.isFinite(distance) || distance <= effectiveRange || maxRange <= effectiveRange) {
+        if (!Double.isFinite(distance) || !Double.isFinite(effectiveRange) || !Double.isFinite(maxRange)
+            || distance <= effectiveRange || maxRange <= effectiveRange) {
             return 1.0;
         }
         if (distance >= maxRange) {
@@ -156,7 +157,7 @@ public final class BallisticsMath {
         }
         dx /= dirLen; dy /= dirLen; dz /= dirLen;
 
-        double rad = Math.toRadians(spreadDegrees);
+        double rad = Math.toRadians(Math.min(85.0, spreadDegrees));
         double clampedR = Math.sqrt(Math.max(0.0, Math.min(1.0, Double.isFinite(unitRandRadius) ? unitRandRadius : 0.0)));
         double theta = (Double.isFinite(unitRandAngle) ? unitRandAngle : 0.0) * Math.PI * 2.0;
 

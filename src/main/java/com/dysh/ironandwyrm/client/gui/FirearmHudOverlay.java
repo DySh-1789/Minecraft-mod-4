@@ -40,7 +40,7 @@ public final class FirearmHudOverlay {
             int bx = (w - barW) / 2;
             int by = h - 62;
             context.fill(bx - 1, by - 1, bx + barW + 1, by + 6, 0xAA0C1018);
-            int fillW = (int) (barW * (shield / ArcaneExoArmorItem.MAX_SHIELD));
+            int fillW = (int) (barW * Math.max(0.0f, Math.min(1.0f, shield / ArcaneExoArmorItem.MAX_SHIELD)));
             context.fill(bx, by, bx + fillW, by + 5, emp > 0 ? 0xFFFF5555 : 0xFF5CE1FF);
             if (emp > 0) {
                 Text empTxt = Text.translatable("hud.iron_and_wyrm.emp_offline");
@@ -59,7 +59,7 @@ public final class FirearmHudOverlay {
             && FirearmClientState.getAdsProgress(tickDelta) > 0.72f) {
             int cx = w / 2;
             int cy = h / 2;
-            int scopeSize = Math.min(w, h) - 24;
+            int scopeSize = Math.max(8, Math.min(w, h) - 24);
             int half = scopeSize / 2;
             context.fill(0, 0, cx - half, h, 0xEE000000);
             context.fill(cx + half, 0, w, h, 0xEE000000);
@@ -82,7 +82,7 @@ public final class FirearmHudOverlay {
             context.fill(cx + 4, cy + 6, cx + 8, cy + 7, col);
         }
 
-        // Ammo & FireMode panel (shifted up slightly on narrow windows to clear hotbar)
+        // Ammo & FireMode panel (shifted clear of hotbar and EMP label on narrow windows)
         int ammo = AbstractFirearmItem.getAmmo(held, props);
         int reserve = AbstractFirearmItem.countReserveAmmo(client.player.getInventory(), props.ammoType());
         FireMode mode = AbstractFirearmItem.getFireMode(held, props);
@@ -91,7 +91,8 @@ public final class FirearmHudOverlay {
         int panelW = 114;
         int panelH = 38;
         int px = w - panelW - 8;
-        int py = (px < (w / 2) + 96) ? (h - panelH - 50) : (h - panelH - 8);
+        int py = (px < (w / 2) + 96) ? (h - panelH - 80) : (h - panelH - 8);
+        py = Math.max(4, py);
         context.fill(px, py, px + panelW, py + panelH, 0xAA12161E);
         context.drawBorder(px, py, panelW, panelH, 0xCC4A566B);
 

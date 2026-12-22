@@ -40,6 +40,10 @@ public final class ModKeybinds {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player == null || client.currentScreen != null) {
+                while (OPEN_ENGRAMS.wasPressed()) {}
+                while (RELOAD_WEAPON.wasPressed()) {}
+                while (TOGGLE_FIRE_MODE.wasPressed()) {}
+                while (EXO_DASH.wasPressed()) {}
                 return;
             }
             while (OPEN_ENGRAMS.wasPressed()) {

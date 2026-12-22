@@ -185,5 +185,8 @@
   "item.iron_and_wyrm.arcane_golem_spawn_egg": "Arcane Golem Spawn Egg",
   "item.iron_and_wyrm.wyvern_spawn_egg": "Wyvern Spawn Egg",
   "item.iron_and_wyrm.dire_wolf_spawn_egg": "Dire Wolf Spawn Egg",
-  "message.iron_and_wyrm.dragon_knocked_down": "%s's wings are crippled — grounded!"
+  "message.iron_and_wyrm.dragon_knocked_down": "%s's wings are crippled — grounded!",
+  "death.attack.iron_and_wyrm.ballistic": "%1$s was shot dead",
+  "death.attack.iron_and_wyrm.ballistic.player": "%1$s was shot by %2$s",
+  "death.attack.iron_and_wyrm.ballistic.item": "%1$s was shot by %2$s using %3$s"
 }

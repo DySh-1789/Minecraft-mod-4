@@ -64,9 +64,34 @@ public class AutoTurretBlockEntity extends BlockEntity implements GeoBlockEntity
     private int empDisabledTicks = 0;
     private float targetYaw = 0.0f;
     private float prevTargetYaw = 0.0f;
+    private long lastSyncTick = Long.MIN_VALUE;
 
     public AutoTurretBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.AUTO_TURRET, pos, state);
+    }
+
+    public static int disableTurretsInRadius(ServerWorld world, BlockPos center, int radius, int ticks) {
+        int minChunkX = (center.getX() - radius) >> 4;
+        int maxChunkX = (center.getX() + radius) >> 4;
+        int minChunkZ = (center.getZ() - radius) >> 4;
+        int maxChunkZ = (center.getZ() + radius) >> 4;
+        double radiusSq = radius * (double) radius;
+        int disabled = 0;
+        for (int cx = minChunkX; cx <= maxChunkX; cx++) {
+            for (int cz = minChunkZ; cz <= maxChunkZ; cz++) {
+                net.minecraft.world.chunk.WorldChunk chunk = world.getChunkManager().getWorldChunk(cx, cz);
+                if (chunk == null) {
+                    continue;
+                }
+                for (BlockEntity be : chunk.getBlockEntities().values()) {
+                    if (be instanceof AutoTurretBlockEntity turret && be.getPos().getSquaredDistance(center) <= radiusSq) {
+                        turret.applyEmp(ticks);
+                        disabled++;
+                    }
+                }
+            }
+        }
+        return disabled;
     }
 
     public float getTargetYaw() {
@@ -90,6 +115,7 @@ public class AutoTurretBlockEntity extends BlockEntity implements GeoBlockEntity
     private void sync() {
         if (world != null && !world.isClient) {
             world.updateListeners(pos, getCachedState(), getCachedState(), 3);
+            lastSyncTick = world.getTime();
         }
     }
 
@@ -143,9 +169,13 @@ public class AutoTurretBlockEntity extends BlockEntity implements GeoBlockEntity
         }
 
         Vec3d dir = chosenAim.subtract(origin).normalize();
+        float newYaw = (float) (MathHelper.atan2(-dir.x, dir.z) * (180.0 / Math.PI));
+        boolean yawChanged = Math.abs(MathHelper.wrapDegrees(newYaw - be.targetYaw)) > 2.5f;
         be.prevTargetYaw = be.targetYaw;
-        be.targetYaw = (float) (MathHelper.atan2(-dir.x, dir.z) * (180.0 / Math.PI));
-        be.sync();
+        be.targetYaw = newYaw;
+        if (yawChanged || world.getTime() - be.lastSyncTick >= 8L) {
+            be.sync();
+        }
 
         float dmg;
         float pen;
@@ -283,6 +313,9 @@ public class AutoTurretBlockEntity extends BlockEntity implements GeoBlockEntity
     @Override
     public void setStack(int slot, ItemStack stack) {
         inventory.set(slot, stack);
+        if (!stack.isEmpty() && stack.getCount() > this.getMaxCountPerStack()) {
+            stack.setCount(this.getMaxCountPerStack());
+        }
         markDirty();
     }
 

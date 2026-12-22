@@ -59,7 +59,9 @@ public class EngramTreeScreen extends Screen {
         }
 
         List<EngramDefinition> initial = EngramRegistry.getByTier(selectedTier);
-        if (selectedEngramId == null && !initial.isEmpty()) {
+        int maxScroll = Math.max(0, initial.size() - VISIBLE_ROWS);
+        this.scrollOffset = Math.max(0, Math.min(maxScroll, this.scrollOffset));
+        if ((selectedEngramId == null || EngramRegistry.get(selectedEngramId).isEmpty()) && !initial.isEmpty()) {
             selectedEngramId = initial.get(0).id();
         }
 
@@ -77,7 +79,7 @@ public class EngramTreeScreen extends Screen {
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
         List<EngramDefinition> tierEngrams = EngramRegistry.getByTier(selectedTier);
         int maxScroll = Math.max(0, tierEngrams.size() - VISIBLE_ROWS);
-        if (maxScroll > 0) {
+        if (maxScroll > 0 && verticalAmount != 0.0) {
             scrollOffset = Math.max(0, Math.min(maxScroll, scrollOffset - (int) Math.signum(verticalAmount)));
             return true;
         }
@@ -128,8 +130,7 @@ public class EngramTreeScreen extends Screen {
         context.fill(left, top, left + PANEL_W, top + PANEL_H, 0xEE181B22);
         context.drawBorder(left, top, PANEL_W, PANEL_H, 0xFF4A566B);
 
-        // Header bar: Title + Level + Engram Points
-        context.drawTextWithShadow(this.textRenderer, this.title, left + 10, top + 8, 0xFFF2D28B);
+        // Header bar: Title + Level + Engram Points (clipped so title never overlaps statsText)
         Text statsText = Text.translatable(
             "screen.iron_and_wyrm.progress_header",
             progress.getTechLevel(),
@@ -137,10 +138,14 @@ public class EngramTreeScreen extends Screen {
             progress.getXpForNextLevel(),
             progress.getEngramPoints()
         );
+        int statsW = this.textRenderer.getWidth(statsText);
+        int maxTitleW = Math.max(40, PANEL_W - statsW - 26);
+        String titleClipped = this.textRenderer.trimToWidth(this.title.getString(), maxTitleW);
+        context.drawTextWithShadow(this.textRenderer, titleClipped, left + 10, top + 8, 0xFFF2D28B);
         context.drawTextWithShadow(
             this.textRenderer,
             statsText,
-            left + PANEL_W - this.textRenderer.getWidth(statsText) - 10,
+            left + PANEL_W - statsW - 10,
             top + 8,
             0xFF9EE4FF
         );

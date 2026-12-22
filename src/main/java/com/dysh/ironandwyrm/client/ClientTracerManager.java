@@ -83,7 +83,7 @@ public final class ClientTracerManager {
 
         synchronized (TRACERS) {
             for (TracerInstance tracer : TRACERS) {
-                float alpha = Math.max(0.0f, 1.0f - (tracer.age / (float) tracer.maxAge));
+                float alpha = Math.max(0.0f, 1.0f - ((tracer.age + context.tickDelta()) / (float) tracer.maxAge));
                 float r = ((tracer.colorArgb >> 16) & 0xFF) / 255.0f;
                 float g = ((tracer.colorArgb >> 8) & 0xFF) / 255.0f;
                 float b = (tracer.colorArgb & 0xFF) / 255.0f;

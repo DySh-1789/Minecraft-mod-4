@@ -58,6 +58,7 @@ public class AbstractFirearmItem extends Item implements GeoItem {
 
     // Server-side per-player cooldown map so hot-swapping two guns cannot bypass fire rate
     private static final Map<UUID, Long> PLAYER_LAST_SHOT = new ConcurrentHashMap<>();
+    private static final Map<UUID, Integer> PLAYER_LAST_COOLDOWN = new ConcurrentHashMap<>();
 
     // Decoupled client renderer hook (registered only in IronAndWyrmClient, zero client imports here!)
     private static BiConsumer<String, Consumer<Object>> clientRendererFactory = (group, consumer) -> {};
@@ -78,6 +79,7 @@ public class AbstractFirearmItem extends Item implements GeoItem {
 
     public static void clearPlayerCooldown(UUID playerId) {
         PLAYER_LAST_SHOT.remove(playerId);
+        PLAYER_LAST_COOLDOWN.remove(playerId);
     }
 
     public FirearmProperties getProperties() {
@@ -200,12 +202,16 @@ public class AbstractFirearmItem extends Item implements GeoItem {
             return;
         }
         long now = world.getTime();
-        long lastStack = stack.getOrCreateNbt().getLong(NBT_LAST_SHOT_TIME);
-        if (now >= lastStack && now - lastStack < properties.fireRateTicks()) {
-            return;
+        NbtCompound nbt = stack.getNbt();
+        if (nbt != null && nbt.contains(NBT_LAST_SHOT_TIME)) {
+            long lastStack = nbt.getLong(NBT_LAST_SHOT_TIME);
+            if (now >= lastStack && now - lastStack < properties.fireRateTicks()) {
+                return;
+            }
         }
         long lastPlayer = PLAYER_LAST_SHOT.getOrDefault(player.getUuid(), Long.MIN_VALUE);
-        if (lastPlayer != Long.MIN_VALUE && now >= lastPlayer && now - lastPlayer < Math.min(properties.fireRateTicks(), 8)) {
+        int prevCooldown = Math.min(20, PLAYER_LAST_COOLDOWN.getOrDefault(player.getUuid(), 0));
+        if (lastPlayer != Long.MIN_VALUE && now >= lastPlayer && now - lastPlayer < prevCooldown) {
             return;
         }
 
@@ -219,6 +225,7 @@ public class AbstractFirearmItem extends Item implements GeoItem {
 
         stack.getOrCreateNbt().putLong(NBT_LAST_SHOT_TIME, now);
         PLAYER_LAST_SHOT.put(player.getUuid(), now);
+        PLAYER_LAST_COOLDOWN.put(player.getUuid(), properties.fireRateTicks());
         if (!player.getAbilities().creativeMode) {
             setAmmo(stack, ammo - 1, properties);
         }
@@ -236,7 +243,7 @@ public class AbstractFirearmItem extends Item implements GeoItem {
         switch (properties.ballisticsType()) {
             case HITSCAN -> {
                 float spread = aiming ? properties.adsSpreadDegrees() : properties.hipSpreadDegrees();
-                float totalPen = properties.armorPenetration();
+                float totalPen = Math.min(1.0f, Math.max(properties.armorPenetration(), properties.ammoType().getArmorPenBonus()));
                 for (int p = 0; p < properties.pellets(); p++) {
                     double[] spreadDir = BallisticsMath.applySpread(
                         look.x, look.y, look.z,

@@ -6,10 +6,12 @@ import com.dysh.ironandwyrm.entity.creature.dragon.DragonElement;
 import com.dysh.ironandwyrm.item.armor.ArcaneExoArmorItem;
 import com.dysh.ironandwyrm.registry.ModEntities;
 import net.minecraft.block.Blocks;
-import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.damage.DamageType;
+import net.minecraft.entity.damage.DamageTypes;
 import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.data.TrackedDataHandlerRegistry;
@@ -19,23 +21,29 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.projectile.thrown.ThrownEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.particle.ParticleTypes;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.registry.RegistryKeys;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
+import net.minecraft.text.Text;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.world.GameRules;
 import net.minecraft.world.World;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Elemental dragon breath projectile (Fire, Ice, or Storm/EMP).
- * Storm breath disables nearby Auto-Turrets and Arcane Exo-Armor shields via EMP hooks.
+ * Fixes H-5 (loaded-chunk BE scan), H-6 (attributes source & owner), M-9 (excludes directHit from splash),
+ * and notifies players when EMP disables Exo-Armor.
  */
 public class DragonBreathEntity extends ThrownEntity {
     private static final TrackedData<Byte> ELEMENT = DataTracker.registerData(DragonBreathEntity.class, TrackedDataHandlerRegistry.BYTE);
     private static final int MAX_AGE = 65;
+    private static final int EMP_RADIUS = 10;
 
     private float damage = 14.0f;
 
@@ -65,6 +73,7 @@ public class DragonBreathEntity extends ThrownEntity {
         super.writeCustomDataToNbt(nbt);
         nbt.putByte("Element", this.dataTracker.get(ELEMENT));
         nbt.putFloat("BreathDamage", damage);
+        nbt.putInt("BreathAge", age);
     }
 
     @Override
@@ -75,6 +84,9 @@ public class DragonBreathEntity extends ThrownEntity {
         }
         if (nbt.contains("BreathDamage")) {
             this.damage = nbt.getFloat("BreathDamage");
+        }
+        if (nbt.contains("BreathAge")) {
+            this.age = nbt.getInt("BreathAge");
         }
     }
 
@@ -94,7 +106,7 @@ public class DragonBreathEntity extends ThrownEntity {
                 getWorld().addParticle(ParticleTypes.SOUL_FIRE_FLAME, getX(), getY(), getZ(), 0, 0.01, 0);
             }
         } else if (this.age > MAX_AGE) {
-            impact();
+            impact(null);
         }
     }
 
@@ -103,11 +115,14 @@ public class DragonBreathEntity extends ThrownEntity {
         super.onEntityHit(hitResult);
         if (!this.getWorld().isClient) {
             Entity target = hitResult.getEntity();
-            if (target != getOwner() && !target.isPartOf(getOwner())) {
+            Entity owner = getOwner();
+            if (owner == null || (target != owner && !target.isPartOf(owner))) {
+                Entity directHit = null;
                 if (target instanceof LivingEntity living) {
                     applyElementEffect(living, damage);
+                    directHit = living;
                 }
-                impact();
+                impact(directHit);
             }
         }
     }
@@ -116,34 +131,49 @@ public class DragonBreathEntity extends ThrownEntity {
     protected void onCollision(HitResult hitResult) {
         super.onCollision(hitResult);
         if (!this.getWorld().isClient && hitResult.getType() == HitResult.Type.BLOCK) {
-            impact();
+            impact(null);
         }
+    }
+
+    private DamageSource createAttributedSource(RegistryKey<DamageType> key) {
+        var entry = getWorld().getRegistryManager().get(RegistryKeys.DAMAGE_TYPE).getEntry(key);
+        if (entry.isPresent()) {
+            return new DamageSource(entry.get(), this, getOwner());
+        }
+        return getDamageSources().indirectMagic(this, getOwner());
     }
 
     private void applyElementEffect(LivingEntity target, float amount) {
         DragonElement el = getElement();
         if (el == DragonElement.FIRE) {
-            target.damage(getDamageSources().onFire(), amount);
-            target.setOnFireFor(5);
+            if (target.damage(createAttributedSource(DamageTypes.ON_FIRE), amount)) {
+                target.setOnFireFor(5);
+            }
         } else if (el == DragonElement.ICE) {
-            target.damage(getDamageSources().freeze(), amount);
-            target.setFrozenTicks(Math.min(260, target.getFrozenTicks() + 120));
-            target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 90, 1));
+            if (target.damage(createAttributedSource(DamageTypes.FREEZE), amount)) {
+                target.setFrozenTicks(Math.min(260, target.getFrozenTicks() + 120));
+                target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 90, 1));
+            }
         } else {
-            target.damage(getDamageSources().lightningBolt(), amount);
-            if (target instanceof PlayerEntity player) {
+            boolean damaged = target.damage(createAttributedSource(DamageTypes.LIGHTNING_BOLT), amount);
+            if (target instanceof PlayerEntity player && ArcaneExoArmorItem.hasFullSet(player)) {
                 ArcaneExoArmorItem.applyEmp(player, 120);
+                player.sendMessage(Text.translatable("hud.iron_and_wyrm.emp_offline"), true);
+            } else if (!damaged && target instanceof PlayerEntity player) {
+                ArcaneExoArmorItem.applyEmp(player, 60);
             }
         }
     }
 
-    private void impact() {
+    private void impact(@Nullable Entity directHit) {
         if (this.getWorld() instanceof ServerWorld sw) {
             DragonElement el = getElement();
             Box aoe = getBoundingBox().expand(3.2);
-            for (LivingEntity e : sw.getEntitiesByClass(LivingEntity.class, aoe, ent -> ent.isAlive() && ent != getOwner())) {
-                if (e.squaredDistanceTo(this) <= 10.24) {
-                    applyElementEffect(e, damage * 0.65f);
+            for (LivingEntity e : sw.getEntitiesByClass(LivingEntity.class, aoe, ent -> ent.isAlive() && ent != getOwner() && ent != directHit)) {
+                double distSq = e.squaredDistanceTo(this);
+                if (distSq <= 10.24) {
+                    float scale = (float) Math.max(0.25, 1.0 - (Math.sqrt(distSq) / 4.2));
+                    applyElementEffect(e, damage * 0.65f * scale);
                 }
             }
             BlockPos center = getBlockPos();
@@ -152,29 +182,19 @@ public class DragonBreathEntity extends ThrownEntity {
             if (el == DragonElement.FIRE) {
                 sw.spawnParticles(ParticleTypes.FLAME, getX(), getY(), getZ(), 18, 0.7, 0.4, 0.7, 0.08);
                 sw.playSound(null, center, SoundEvents.ITEM_FIRECHARGE_USE, SoundCategory.HOSTILE, 0.9f, 0.8f);
-                if (grief) {
-                    if (sw.getBlockState(center).isAir() && sw.getBlockState(center.down()).isOpaque()) {
-                        sw.setBlockState(center, Blocks.FIRE.getDefaultState());
-                    }
+                if (grief && sw.getBlockState(center).isAir() && sw.getBlockState(center.down()).isOpaque()) {
+                    sw.setBlockState(center, Blocks.FIRE.getDefaultState());
                 }
             } else if (el == DragonElement.ICE) {
                 sw.spawnParticles(ParticleTypes.SNOWFLAKE, getX(), getY(), getZ(), 20, 0.8, 0.5, 0.8, 0.06);
                 sw.playSound(null, center, SoundEvents.BLOCK_GLASS_BREAK, SoundCategory.HOSTILE, 0.8f, 1.4f);
-                if (grief) {
-                    if (sw.getBlockState(center).isAir() && sw.getBlockState(center.down()).isOpaque()) {
-                        sw.setBlockState(center, Blocks.SNOW.getDefaultState());
-                    }
+                if (grief && sw.getBlockState(center).isAir() && sw.getBlockState(center.down()).isOpaque()) {
+                    sw.setBlockState(center, Blocks.SNOW.getDefaultState());
                 }
             } else {
                 sw.spawnParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY(), getZ(), 24, 1.0, 0.8, 1.0, 0.16);
                 sw.playSound(null, center, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, SoundCategory.HOSTILE, 0.7f, 1.5f);
-                // EMP disables Auto-Turrets within 10 blocks of breath impact
-                for (BlockPos p : BlockPos.iterate(center.add(-8, -4, -8), center.add(8, 4, 8))) {
-                    BlockEntity be = sw.getBlockEntity(p);
-                    if (be instanceof AutoTurretBlockEntity turret) {
-                        turret.applyEmp(120);
-                    }
-                }
+                AutoTurretBlockEntity.disableTurretsInRadius(sw, center, EMP_RADIUS, 120);
             }
         }
         this.discard();

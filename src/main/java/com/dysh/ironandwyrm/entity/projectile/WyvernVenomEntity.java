@@ -1,5 +1,6 @@
 package com.dysh.ironandwyrm.entity.projectile;
 
+import com.dysh.ironandwyrm.entity.creature.WyvernEntity;
 import com.dysh.ironandwyrm.registry.ModEntities;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
@@ -18,6 +19,7 @@ import net.minecraft.world.World;
 
 /**
  * Venom spit projectile used by Wyverns.
+ * Fixes M-14 (poison only if damage succeeds), M-16 (no friendly-fire on wyverns), and Age NBT.
  */
 public class WyvernVenomEntity extends ThrownEntity {
     private static final int MAX_AGE = 70;
@@ -45,6 +47,7 @@ public class WyvernVenomEntity extends ThrownEntity {
     protected void writeCustomDataToNbt(NbtCompound nbt) {
         super.writeCustomDataToNbt(nbt);
         nbt.putFloat("VenomDamage", damage);
+        nbt.putInt("VenomAge", age);
     }
 
     @Override
@@ -52,6 +55,9 @@ public class WyvernVenomEntity extends ThrownEntity {
         super.readCustomDataFromNbt(nbt);
         if (nbt.contains("VenomDamage")) {
             damage = nbt.getFloat("VenomDamage");
+        }
+        if (nbt.contains("VenomAge")) {
+            age = nbt.getInt("VenomAge");
         }
     }
 
@@ -70,10 +76,11 @@ public class WyvernVenomEntity extends ThrownEntity {
         super.onEntityHit(hitResult);
         if (!this.getWorld().isClient) {
             Entity target = hitResult.getEntity();
-            if (target != getOwner()) {
+            if (target != getOwner() && !(target instanceof WyvernEntity)) {
                 if (target instanceof LivingEntity living) {
-                    living.damage(getDamageSources().mobProjectile(this, getOwner() instanceof LivingEntity l ? l : null), damage);
-                    living.addStatusEffect(new StatusEffectInstance(StatusEffects.POISON, 120, 1));
+                    if (living.damage(getDamageSources().mobProjectile(this, getOwner() instanceof LivingEntity l ? l : null), damage)) {
+                        living.addStatusEffect(new StatusEffectInstance(StatusEffects.POISON, 120, 1));
+                    }
                 }
                 splash();
             }

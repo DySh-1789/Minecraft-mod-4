@@ -1,10 +1,12 @@
 package com.dysh.ironandwyrm.item.armor;
 
+import com.dysh.ironandwyrm.registry.ModDamageTypes;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.client.item.TooltipContext;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.damage.DamageTypes;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
@@ -30,9 +32,10 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Tier 4 Arcane Exo Armor (ARK Tek Suit counterpart).
- * - Full set grants a rechargeable Energy Shield that genuinely absorbs incoming damage!
- * - Server-side per-UUID dash cooldown prevents chestplate-swapping bypass.
- * - EMP disable hook ready for Stage 4 Storm Dragon.
+ * - Energy Shield absorbs physical/projectile/ballistic/explosion/lightning hits
+ *   while letting internal/periodic DoT damage (starve, drown, in_wall, poison/magic, wither, freeze, burn) bypass.
+ * - Guards against i-frame shield drain and recursive ALLOW_DAMAGE execution.
+ * - Avoids mutating empty ItemStack NBT on tick when idle and charged.
  */
 public class ArcaneExoArmorItem extends ArmorItem {
     public static final String NBT_SHIELD = "ExoShield";
@@ -44,17 +47,52 @@ public class ArcaneExoArmorItem extends ArmorItem {
     };
     private static final Map<UUID, Long> DASH_LAST_TICK = new ConcurrentHashMap<>();
     private static final long DASH_COOLDOWN_TICKS = 36L;
+    private static final ThreadLocal<Boolean> REENTRANT_REMAINDER = ThreadLocal.withInitial(() -> false);
 
     public ArcaneExoArmorItem(Type type, Settings settings) {
         super(ModArmorMaterials.ARCANE_EXO, type, settings);
     }
 
+    /**
+     * Determines whether the kinetic/energy shield should intercept a damage source.
+     * Notably, iron_and_wyrm:ballistic is in minecraft:bypasses_armor, so we explicitly allow it
+     * and exclude internal/environmental/DoT sources instead of checking BYPASSES_ARMOR.
+     */
+    public static boolean shouldShieldAbsorb(DamageSource source) {
+        if (source.isOf(ModDamageTypes.BALLISTIC)) {
+            return true;
+        }
+        if (source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)
+            || source.isIn(DamageTypeTags.BYPASSES_EFFECTS)
+            || source.isIn(DamageTypeTags.IS_DROWNING)
+            || source.isIn(DamageTypeTags.IS_FREEZING)) {
+            return false;
+        }
+        return !(source.isOf(DamageTypes.STARVE)
+            || source.isOf(DamageTypes.DROWN)
+            || source.isOf(DamageTypes.IN_WALL)
+            || source.isOf(DamageTypes.CRAMMING)
+            || source.isOf(DamageTypes.DRY_OUT)
+            || source.isOf(DamageTypes.FREEZE)
+            || source.isOf(DamageTypes.ON_FIRE)
+            || source.isOf(DamageTypes.WITHER)
+            || source.isOf(DamageTypes.MAGIC)
+            || source.isOf(DamageTypes.INDIRECT_MAGIC));
+    }
+
     public static void registerEvents() {
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
+            if (Boolean.TRUE.equals(REENTRANT_REMAINDER.get())) {
+                return true;
+            }
             if (!(entity instanceof ServerPlayerEntity player) || amount <= 0.0f) {
                 return true;
             }
-            if (source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            if (!shouldShieldAbsorb(source)) {
+                return true;
+            }
+            // Don't drain shield during active invulnerability frames (non-ballistic spam)
+            if (player.timeUntilRegen > 10 && !source.isOf(ModDamageTypes.BALLISTIC)) {
                 return true;
             }
             if (!hasFullSet(player)) {
@@ -73,13 +111,11 @@ public class ArcaneExoArmorItem extends ArmorItem {
             if (player.getWorld() instanceof ServerWorld sw) {
                 sw.spawnParticles(ParticleTypes.ELECTRIC_SPARK, player.getX(), player.getY() + 1.0, player.getZ(), 6, 0.3, 0.4, 0.3, 0.08);
             }
-            // If shield absorbed the entire hit, cancel vanilla damage
             if (absorbed >= amount - 0.001f) {
                 player.getWorld().playSound(null, player.getBlockPos(), SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,
                     SoundCategory.PLAYERS, 0.6f, 1.6f);
                 return false;
             }
-            // Partial absorption: apply remainder directly through bypass-armor? No — prevent recursion by returning true only for unabsorbed portion isn't possible in ALLOW_DAMAGE directly without recursion flag, so cancel and re-apply remainder cleanly!
             float remainder = amount - absorbed;
             setShield(chest, 0.0f);
             applyUnshieldedRemainder(player, source, remainder);
@@ -88,8 +124,19 @@ public class ArcaneExoArmorItem extends ArmorItem {
     }
 
     private static void applyUnshieldedRemainder(ServerPlayerEntity player, DamageSource source, float remainder) {
-        if (remainder > 0.0f) {
-            player.damage(source, remainder);
+        if (remainder <= 0.0f) {
+            return;
+        }
+        REENTRANT_REMAINDER.set(true);
+        try {
+            int prevRegen = player.timeUntilRegen;
+            player.timeUntilRegen = 0;
+            boolean applied = player.damage(source, remainder);
+            if (!applied) {
+                player.timeUntilRegen = prevRegen;
+            }
+        } finally {
+            REENTRANT_REMAINDER.set(false);
         }
     }
 
@@ -170,11 +217,13 @@ public class ArcaneExoArmorItem extends ArmorItem {
         if (this.type != Type.CHESTPLATE || player.getEquippedStack(EquipmentSlot.CHEST) != stack) {
             return;
         }
-        NbtCompound nbt = stack.getOrCreateNbt();
-        int emp = nbt.getInt(NBT_EMP_TICKS);
-        if (emp > 0) {
-            nbt.putInt(NBT_EMP_TICKS, emp - 1);
-            return;
+        NbtCompound nbt = stack.getNbt();
+        if (nbt != null) {
+            int emp = nbt.getInt(NBT_EMP_TICKS);
+            if (emp > 0) {
+                nbt.putInt(NBT_EMP_TICKS, emp - 1);
+                return;
+            }
         }
         if (hasFullSet(player)) {
             if (world.getTime() % 10 == 0) {

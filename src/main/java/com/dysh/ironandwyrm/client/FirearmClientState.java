@@ -22,6 +22,9 @@ public final class FirearmClientState {
     }
 
     public static void tick() {
+        if (MinecraftClient.getInstance().isPaused()) {
+            return;
+        }
         prevAdsProgress = adsProgress;
         prevRecoilKick = recoilKick;
 

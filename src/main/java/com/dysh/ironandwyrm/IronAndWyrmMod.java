@@ -32,7 +32,7 @@ public class IronAndWyrmMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        LOGGER.info("Initializing Iron & Wyrm (0.4.0-alpha: Fantasy Bestiary & Multi-Part Dragons)");
+        LOGGER.info("Initializing Iron & Wyrm (0.4.1-alpha: Stage 4 Audit Fixes & Hardening)");
 
         ModConfig.load();
         GeckoLib.initialize();
@@ -68,10 +68,11 @@ public class IronAndWyrmMod implements ModInitializer {
         ArcaneExoArmorItem.registerEvents();
         ModCommands.register();
 
-        // Cleanup per-player cooldown maps on disconnect
+        // Cleanup per-player cooldown/rate-limit maps on disconnect
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             AbstractFirearmItem.clearPlayerCooldown(handler.getPlayer().getUuid());
             ArcaneExoArmorItem.clearPlayerCooldown(handler.getPlayer().getUuid());
+            ModPackets.clearPlayerState(handler.getPlayer().getUuid());
         });
     }
 }

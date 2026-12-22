@@ -185,5 +185,8 @@
   "item.iron_and_wyrm.arcane_golem_spawn_egg": "Яйцо призыва: Аркан-голем",
   "item.iron_and_wyrm.wyvern_spawn_egg": "Яйцо призыва: Виверна",
   "item.iron_and_wyrm.dire_wolf_spawn_egg": "Яйцо призыва: Лютоволк",
-  "message.iron_and_wyrm.dragon_knocked_down": "Крылья %s подбиты — дракон сбит на землю!"
+  "message.iron_and_wyrm.dragon_knocked_down": "Крылья %s подбиты — дракон сбит на землю!",
+  "death.attack.iron_and_wyrm.ballistic": "%1$s был застрелен",
+  "death.attack.iron_and_wyrm.ballistic.player": "%1$s был застрелен игроком %2$s",
+  "death.attack.iron_and_wyrm.ballistic.item": "%1$s был застрелен %2$s из %3$s"
 }

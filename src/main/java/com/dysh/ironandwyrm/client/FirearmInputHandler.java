@@ -12,6 +12,7 @@ import net.minecraft.item.ItemStack;
 @Environment(EnvType.CLIENT)
 public final class FirearmInputHandler {
     private static boolean wasAttackDown = false;
+    private static net.minecraft.item.Item lastMainItem = null;
 
     private FirearmInputHandler() {
     }
@@ -28,6 +29,11 @@ public final class FirearmInputHandler {
             }
 
             ItemStack main = client.player.getMainHandStack();
+            if (main.getItem() != lastMainItem) {
+                FirearmClientState.burstShotsRemaining = 0;
+                FirearmClientState.burstCooldown = 0;
+                lastMainItem = main.getItem();
+            }
             if (!(main.getItem() instanceof AbstractFirearmItem firearm)) {
                 FirearmClientState.isAiming = false;
                 FirearmClientState.burstShotsRemaining = 0;

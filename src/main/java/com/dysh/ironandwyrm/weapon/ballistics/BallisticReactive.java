@@ -7,4 +7,7 @@ import net.minecraft.entity.damage.DamageSource;
  */
 public interface BallisticReactive {
     float modifyBallisticDamage(DamageSource source, float incomingDamage, float armorPenetration);
+
+    default void onBallisticImpact(DamageSource source, float appliedDamage, float armorPenetration) {
+    }
 }

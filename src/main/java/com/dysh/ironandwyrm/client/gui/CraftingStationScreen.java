@@ -63,7 +63,7 @@ public class CraftingStationScreen extends HandledScreen<CraftingStationScreenHa
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
         int maxScroll = Math.max(0, recipes.size() - VISIBLE_ROWS);
-        if (maxScroll > 0) {
+        if (maxScroll > 0 && verticalAmount != 0.0) {
             scrollOffset = Math.max(0, Math.min(maxScroll, scrollOffset - (int) Math.signum(verticalAmount)));
             return true;
         }
@@ -154,7 +154,9 @@ public class CraftingStationScreen extends HandledScreen<CraftingStationScreenHa
             boolean hasFuel = !this.handler.getStationType().usesFuel() || this.handler.getFuel() >= recipe.fuelCost();
             boolean hasAllIngredients = true;
 
+            int maxIngBottom = (this.handler.getStationType().usesFuel() && recipe.fuelCost() > 0) ? (top + 84) : (top + 96);
             int ingY = top + 42;
+            int drawn = 0;
             for (StationRecipe.IngredientEntry entry : recipe.ingredients()) {
                 Item item = Registries.ITEM.get(entry.itemId());
                 int owned = CraftingStationBlockEntity.countMainItem(this.client.player.getInventory(), item);
@@ -162,9 +164,17 @@ public class CraftingStationScreen extends HandledScreen<CraftingStationScreenHa
                 if (!enough) {
                     hasAllIngredients = false;
                 }
-                String line = this.textRenderer.trimToWidth(item.getName().getString(), 58) + " " + owned + "/" + entry.count();
-                context.drawTextWithShadow(this.textRenderer, line, left + 126, ingY, enough ? 0xFF7CE899 : 0xFFE06C6C);
-                ingY += 11;
+                if (ingY + 10 <= maxIngBottom) {
+                    String suffix = " " + owned + "/" + entry.count();
+                    int maxNameW = Math.max(24, 94 - this.textRenderer.getWidth(suffix));
+                    String line = this.textRenderer.trimToWidth(item.getName().getString(), maxNameW) + suffix;
+                    context.drawTextWithShadow(this.textRenderer, line, left + 126, ingY, enough ? 0xFF7CE899 : 0xFFE06C6C);
+                    ingY += 11;
+                    drawn++;
+                }
+            }
+            if (drawn < recipe.ingredients().size() && ingY <= maxIngBottom) {
+                context.drawTextWithShadow(this.textRenderer, "+" + (recipe.ingredients().size() - drawn) + "...", left + 126, ingY, 0xFF9EA8BC);
             }
             if (this.handler.getStationType().usesFuel() && recipe.fuelCost() > 0) {
                 context.drawTextWithShadow(

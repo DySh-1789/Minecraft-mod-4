@@ -1,5 +1,6 @@
 package com.dysh.ironandwyrm.entity.creature;
 
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.ai.goal.ActiveTargetGoal;
 import net.minecraft.entity.ai.goal.LookAroundGoal;
@@ -25,11 +26,12 @@ import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
- * Ogre Brute: heavy melee tank of the Orcish Ash Badlands.
+ * Ogre Brute: heavy melee tank of the Orcish Ash Badlands (with H-10 attack animation registered).
  */
 public class OgreBruteEntity extends HostileEntity implements GeoEntity {
     private static final RawAnimation ANIM_IDLE = RawAnimation.begin().thenLoop("idle");
     private static final RawAnimation ANIM_WALK = RawAnimation.begin().thenLoop("walk");
+    private static final RawAnimation ANIM_ATTACK = RawAnimation.begin().thenPlay("attack");
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
@@ -63,6 +65,15 @@ public class OgreBruteEntity extends HostileEntity implements GeoEntity {
     }
 
     @Override
+    public boolean tryAttack(Entity target) {
+        boolean hit = super.tryAttack(target);
+        if (hit && !this.getWorld().isClient) {
+            this.triggerAnim("main", "attack");
+        }
+        return hit;
+    }
+
+    @Override
     protected SoundEvent getHurtSound(DamageSource source) {
         return SoundEvents.ENTITY_HOGLIN_HURT;
     }
@@ -76,7 +87,7 @@ public class OgreBruteEntity extends HostileEntity implements GeoEntity {
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>(this, "main", 4, state ->
             state.setAndContinue(state.isMoving() ? ANIM_WALK : ANIM_IDLE)
-        ));
+        ).triggerableAnim("attack", ANIM_ATTACK));
     }
 
     @Override

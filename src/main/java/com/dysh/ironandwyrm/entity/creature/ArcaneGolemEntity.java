@@ -2,6 +2,7 @@ package com.dysh.ironandwyrm.entity.creature;
 
 import com.dysh.ironandwyrm.registry.ModItems;
 import com.dysh.ironandwyrm.weapon.ballistics.BallisticReactive;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.ai.goal.ActiveTargetGoal;
 import net.minecraft.entity.ai.goal.LookAroundGoal;
@@ -29,15 +30,16 @@ import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
- * Arcane Golem: armored sentinel of Arcane Highlands & Obelisks.
- * Ricochets low armor-penetration Tier 1–2 bullets (AP &lt; 0.35), forcing players
- * to bring AP rifles, RPGs, or the Mythril Railgun.
+ * Arcane Golem: armored sentinel of Arcane Highlands &amp; Obelisks.
+ * Fixes H-10 (triggers attack animation) and M-5 (throttles ricochet VFX/SFX after damage succeeds).
  */
 public class ArcaneGolemEntity extends HostileEntity implements GeoEntity, BallisticReactive {
     private static final RawAnimation ANIM_IDLE = RawAnimation.begin().thenLoop("idle");
     private static final RawAnimation ANIM_WALK = RawAnimation.begin().thenLoop("walk");
+    private static final RawAnimation ANIM_ATTACK = RawAnimation.begin().thenPlay("attack");
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+    private long lastRicochetTick = Long.MIN_VALUE;
 
     public ArcaneGolemEntity(EntityType<? extends ArcaneGolemEntity> type, World world) {
         super(type, world);
@@ -67,15 +69,29 @@ public class ArcaneGolemEntity extends HostileEntity implements GeoEntity, Balli
     }
 
     @Override
+    public boolean tryAttack(Entity target) {
+        boolean hit = super.tryAttack(target);
+        if (hit && !this.getWorld().isClient) {
+            this.triggerAnim("main", "attack");
+        }
+        return hit;
+    }
+
+    @Override
     public float modifyBallisticDamage(DamageSource source, float incomingDamage, float armorPenetration) {
-        if (armorPenetration < 0.35f) {
-            if (this.getWorld() instanceof ServerWorld sw) {
+        return armorPenetration < 0.35f ? incomingDamage * 0.25f : incomingDamage;
+    }
+
+    @Override
+    public void onBallisticImpact(DamageSource source, float appliedDamage, float armorPenetration) {
+        if (armorPenetration < 0.35f && this.getWorld() instanceof ServerWorld sw) {
+            long now = sw.getTime();
+            if (now != lastRicochetTick) {
+                lastRicochetTick = now;
                 sw.playSound(null, getBlockPos(), SoundEvents.BLOCK_ANVIL_LAND, SoundCategory.HOSTILE, 0.45f, 1.85f);
                 sw.spawnParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.5, getZ(), 8, 0.5, 0.7, 0.5, 0.14);
             }
-            return incomingDamage * 0.25f;
         }
-        return incomingDamage;
     }
 
     @Override
@@ -103,7 +119,7 @@ public class ArcaneGolemEntity extends HostileEntity implements GeoEntity, Balli
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>(this, "main", 4, state ->
             state.setAndContinue(state.isMoving() ? ANIM_WALK : ANIM_IDLE)
-        ));
+        ).triggerableAnim("attack", ANIM_ATTACK));
     }
 
     @Override

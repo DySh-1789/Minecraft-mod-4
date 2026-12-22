@@ -30,6 +30,8 @@ public abstract class BipedEntityModelMixin<T extends LivingEntity> {
             support.yaw = 0.42f * sign + this.head.yaw;
             main.pitch = (float) (-Math.PI / 2.0) + this.head.pitch;
             support.pitch = (float) (-Math.PI / 2.0) + this.head.pitch + 0.08f;
+            main.roll = 0.0f;
+            support.roll = 0.0f;
         }
     }
 }

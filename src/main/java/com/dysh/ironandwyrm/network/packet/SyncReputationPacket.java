@@ -31,6 +31,9 @@ public record SyncReputationPacket(FactionReputationData reputation) implements 
                 map.put(faction, value);
             }
         }
+        if (rawCount > count && buf.readableBytes() > 0) {
+            buf.skipBytes(buf.readableBytes());
+        }
         return new SyncReputationPacket(FactionReputationData.fromMap(map));
     }
 

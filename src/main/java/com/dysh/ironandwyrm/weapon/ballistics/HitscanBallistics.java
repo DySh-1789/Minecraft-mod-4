@@ -125,6 +125,7 @@ public final class HitscanBallistics {
                     ? living.getAttributeValue(EntityAttributes.GENERIC_ARMOR) * part.getArmorMultiplier()
                     : 0.0;
                 hitIsCrit = part.isWeakSpot();
+                float bonus = targetOwner.getType().isIn(ModDamageTypes.DRAGONS) ? req.dragonBonusMultiplier() : 1.0f;
                 float dmg = BallisticsMath.computePartDamage(
                     scaledBase,
                     candidate.distance(),
@@ -133,9 +134,14 @@ public final class HitscanBallistics {
                     armor,
                     req.armorPenetration(),
                     part.getDamageMultiplier(),
-                    req.dragonBonusMultiplier()
+                    bonus
                 );
-                applied = part.applyPartDamage(damageSource, dmg, req.armorPenetration());
+                if (targetOwner instanceof BallisticReactive reactive) {
+                    dmg = Math.max(0.0f, reactive.modifyBallisticDamage(damageSource, dmg, req.armorPenetration()));
+                }
+                if (Float.isFinite(dmg) && dmg > 0.0f) {
+                    applied = part.applyHitscanPartDamage(damageSource, dmg);
+                }
                 if (applied && hitIsCrit) {
                     world.playSound(null, targetOwner.getBlockPos(), SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP,
                         SoundCategory.PLAYERS, 0.45f, 1.95f);
@@ -157,16 +163,23 @@ public final class HitscanBallistics {
                     bonus
                 );
                 if (living instanceof BallisticReactive reactive) {
-                    dmg = reactive.modifyBallisticDamage(damageSource, dmg, req.armorPenetration());
+                    dmg = Math.max(0.0f, reactive.modifyBallisticDamage(damageSource, dmg, req.armorPenetration()));
                 }
-                int prevRegen = living.timeUntilRegen;
-                living.timeUntilRegen = 0;
-                applied = living.damage(damageSource, dmg);
-                if (!applied) {
-                    living.timeUntilRegen = prevRegen;
-                } else if (hitIsCrit) {
-                    world.playSound(null, living.getBlockPos(), SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP,
-                        SoundCategory.PLAYERS, 0.35f, 1.85f);
+                if (Float.isFinite(dmg) && dmg > 0.0f) {
+                    int prevRegen = living.timeUntilRegen;
+                    living.timeUntilRegen = 0;
+                    applied = living.damage(damageSource, dmg);
+                    if (!applied) {
+                        living.timeUntilRegen = prevRegen;
+                    } else {
+                        if (living instanceof BallisticReactive reactive) {
+                            reactive.onBallisticImpact(damageSource, dmg, req.armorPenetration());
+                        }
+                        if (hitIsCrit) {
+                            world.playSound(null, living.getBlockPos(), SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP,
+                                SoundCategory.PLAYERS, 0.35f, 1.85f);
+                        }
+                    }
                 }
             }
 

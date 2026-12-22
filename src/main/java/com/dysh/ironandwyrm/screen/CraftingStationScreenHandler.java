@@ -28,7 +28,7 @@ public class CraftingStationScreenHandler extends ScreenHandler {
             new SimpleInventory(1),
             new ArrayPropertyDelegate(2),
             buf.readBlockPos(),
-            StationType.fromId(buf.readString())
+            StationType.fromId(buf.readString(64))
         );
     }
 

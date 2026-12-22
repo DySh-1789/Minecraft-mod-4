@@ -135,12 +135,21 @@ public class DragonPartEntity extends Entity implements DamageTargetPart {
     }
 
     @Override
-    public boolean applyPartDamage(DamageSource source, float finalDamage, float armorPenetration) {
+    public boolean applyPartDamage(DamageSource source, float rawDamage, float armorPenetration) {
         AbstractDragonEntity dragon = (AbstractDragonEntity) getOwnerEntity();
         if (dragon == null || !dragon.isAlive() || source.getAttacker() == dragon) {
             return false;
         }
-        return dragon.damageFromPart(this, source, finalDamage);
+        return dragon.damageFromPart(this, source, rawDamage, armorPenetration, false);
+    }
+
+    @Override
+    public boolean applyHitscanPartDamage(DamageSource source, float precomputedDamage) {
+        AbstractDragonEntity dragon = (AbstractDragonEntity) getOwnerEntity();
+        if (dragon == null || !dragon.isAlive() || source.getAttacker() == dragon) {
+            return false;
+        }
+        return dragon.damageFromPart(this, source, precomputedDamage, 1.0f, true);
     }
 
     @Override
@@ -148,13 +157,12 @@ public class DragonPartEntity extends Entity implements DamageTargetPart {
         if (this.isInvulnerableTo(source) || this.getWorld().isClient) {
             return false;
         }
-        float scaled = amount * getDamageMultiplier();
-        return applyPartDamage(source, scaled, 0.0f);
+        return applyPartDamage(source, amount, 0.0f);
     }
 
     @Override
     public boolean isInvulnerableTo(DamageSource source) {
-        if (source.isIn(DamageTypeTags.IS_FALL) || source.getAttacker() == this.owner) {
+        if (source.isIn(DamageTypeTags.IS_FALL) || (this.owner != null && source.getAttacker() == this.owner)) {
             return true;
         }
         if (this.owner != null && source.getName().equals("inWall")) {

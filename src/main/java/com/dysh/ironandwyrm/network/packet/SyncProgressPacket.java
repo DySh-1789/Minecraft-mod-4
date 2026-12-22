@@ -32,6 +32,9 @@ public record SyncProgressPacket(PlayerProgressData progress) implements FabricP
                 unlocked.add(parsed);
             }
         }
+        if (rawCount > count && buf.readableBytes() > 0) {
+            buf.skipBytes(buf.readableBytes());
+        }
         return new SyncProgressPacket(new PlayerProgressData(level, xp, points, unlocked));
     }
 

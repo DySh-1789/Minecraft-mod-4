@@ -22,4 +22,11 @@ public interface DamageTargetPart {
     boolean isWeakSpot();
 
     boolean applyPartDamage(DamageSource source, float finalDamage, float armorPenetration);
+
+    /**
+     * Used by HitscanBallistics after armor, AP, part multiplier, and dragon bonus have already been computed.
+     */
+    default boolean applyHitscanPartDamage(DamageSource source, float precomputedDamage) {
+        return applyPartDamage(source, precomputedDamage, 1.0f);
+    }
 }

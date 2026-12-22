@@ -82,4 +82,60 @@ class AuditRegressionTest {
         assertFalse(gunSrc.contains("FirearmGeoRenderer"), "AbstractFirearmItem must not import FirearmGeoRenderer");
         assertFalse(gunSrc.contains("BuiltinModelItemRenderer"), "AbstractFirearmItem must not import BuiltinModelItemRenderer");
     }
+
+    @Test
+    void stationRecipeManagerRejectsNegativeFuelAndZeroOutput() {
+        com.google.gson.JsonObject badFuel = com.google.gson.JsonParser.parseString("""
+            {"station":"fabricator","fuel_cost":-10,"ingredients":[{"item":"minecraft:iron_ingot","count":1}],"output":{"item":"minecraft:iron_block","count":1}}
+            """).getAsJsonObject();
+        assertThrows(IllegalArgumentException.class, () ->
+            com.dysh.ironandwyrm.recipe.StationRecipeManager.parseJson(new Identifier("iron_and_wyrm", "station_recipes/bad_fuel.json"), badFuel)
+        );
+
+        com.google.gson.JsonObject zeroOut = com.google.gson.JsonParser.parseString("""
+            {"station":"gunsmith_bench","fuel_cost":0,"ingredients":[{"item":"minecraft:iron_ingot","count":1}],"output":{"item":"minecraft:iron_nugget","count":0}}
+            """).getAsJsonObject();
+        assertThrows(IllegalArgumentException.class, () ->
+            com.dysh.ironandwyrm.recipe.StationRecipeManager.parseJson(new Identifier("iron_and_wyrm", "station_recipes/zero_out.json"), zeroOut)
+        );
+    }
+
+    @Test
+    void stage4AuditGuardsRemainIntact() throws Exception {
+        // H-5: no BlockPos.iterate in StormDragonEntity or DragonBreathEntity
+        String storm = Files.readString(Path.of("src/main/java/com/dysh/ironandwyrm/entity/creature/dragon/StormDragonEntity.java"));
+        String breath = Files.readString(Path.of("src/main/java/com/dysh/ironandwyrm/entity/projectile/DragonBreathEntity.java"));
+        assertFalse(storm.contains("BlockPos.iterate"), "StormDragonEntity must use loaded-chunk BE scan");
+        assertFalse(breath.contains("BlockPos.iterate"), "DragonBreathEntity must use loaded-chunk BE scan");
+
+        // C-1 / H-1: shield excludes DoT & guards reentrancy
+        String exo = Files.readString(Path.of("src/main/java/com/dysh/ironandwyrm/item/armor/ArcaneExoArmorItem.java"));
+        assertTrue(exo.contains("shouldShieldAbsorb"), "ArcaneExoArmorItem must filter non-shieldable damage");
+        assertTrue(exo.contains("REENTRANT_REMAINDER"), "ArcaneExoArmorItem must guard reentrant remainder damage");
+
+        // H-2: ModDamageTypes must not call unsafe entryOf(BALLISTIC)
+        String dmgTypes = Files.readString(Path.of("src/main/java/com/dysh/ironandwyrm/registry/ModDamageTypes.java"));
+        assertFalse(dmgTypes.contains("entryOf(BALLISTIC)"), "ModDamageTypes must use safe getEntry fallback");
+
+        // M-11: DragonGeoRenderer must not override jaw bone against animation JSON
+        String renderer = Files.readString(Path.of("src/main/java/com/dysh/ironandwyrm/client/render/DragonGeoRenderer.java"));
+        assertFalse(renderer.contains("getBone(\"jaw\")"), "DragonGeoRenderer must not conflict with dragon.animation.json jaw rotation");
+
+        // Low: BallisticsMath NaN range & >= 90 deg spread clamp
+        assertEquals(1.0, BallisticsMath.computeFalloff(15.0, Double.NaN, 40.0));
+        double[] spread = BallisticsMath.applySpread(0, 0, 1, 130.0f, 1.0, 0.0);
+        assertTrue(spread[2] > 0.0, "Clamped spread must never flip ray backward");
+    }
+
+    @Test
+    void ballisticDeathMessagesExistInBothLocales() throws Exception {
+        for (String locale : java.util.List.of("en_us.json", "ru_ru.json")) {
+            com.google.gson.JsonObject lang = com.google.gson.JsonParser.parseString(
+                Files.readString(Path.of("src/main/resources/assets/iron_and_wyrm/lang/" + locale))
+            ).getAsJsonObject();
+            assertTrue(lang.has("death.attack.iron_and_wyrm.ballistic"), locale + " missing ballistic death message");
+            assertTrue(lang.has("death.attack.iron_and_wyrm.ballistic.player"), locale + " missing ballistic.player death message");
+            assertTrue(lang.has("death.attack.iron_and_wyrm.ballistic.item"), locale + " missing ballistic.item death message");
+        }
+    }
 }

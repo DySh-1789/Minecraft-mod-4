@@ -27,9 +27,13 @@ public final class ModDamageTypes {
     }
 
     public static DamageSource ballistic(ServerWorld world, @Nullable Entity attacker) {
-        return new DamageSource(
-            world.getRegistryManager().get(RegistryKeys.DAMAGE_TYPE).entryOf(BALLISTIC),
-            attacker
-        );
+        var registry = world.getRegistryManager().get(RegistryKeys.DAMAGE_TYPE);
+        var entry = registry.getEntry(BALLISTIC);
+        if (entry.isPresent()) {
+            return new DamageSource(entry.get(), attacker);
+        }
+        return attacker != null
+            ? world.getDamageSources().mobProjectile(attacker, attacker instanceof net.minecraft.entity.LivingEntity living ? living : null)
+            : world.getDamageSources().generic();
     }
 }

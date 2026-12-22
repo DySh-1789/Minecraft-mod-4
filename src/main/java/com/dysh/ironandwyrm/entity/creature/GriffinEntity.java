@@ -10,10 +10,12 @@ import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.mob.HostileEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.nbt.NbtCompound;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.Heightmap;
 import net.minecraft.world.World;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
@@ -23,10 +25,10 @@ import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
- * Griffin: soaring aerial predator that circles targets and executes fast swoop dives.
+ * Griffin: soaring aerial predator that circles targets and executes swoop dives.
+ * Fixes M-13 (canSee check, ground clearance, NBT persistence) and removes unreachable ANIM_IDLE.
  */
 public class GriffinEntity extends HostileEntity implements GeoEntity {
-    private static final RawAnimation ANIM_IDLE = RawAnimation.begin().thenLoop("idle");
     private static final RawAnimation ANIM_FLY = RawAnimation.begin().thenLoop("fly");
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
@@ -68,10 +70,12 @@ public class GriffinEntity extends HostileEntity implements GeoEntity {
         }
         if (this.swoopCooldown > 0) this.swoopCooldown--;
 
+        int groundY = this.getWorld().getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, getBlockPos().getX(), getBlockPos().getZ());
         LivingEntity target = this.getTarget();
         if (target == null || !target.isAlive()) {
             this.orbitAngle += 0.04f;
-            Vec3d patrol = new Vec3d(Math.cos(orbitAngle) * 0.2, Math.sin(age * 0.06) * 0.05, Math.sin(orbitAngle) * 0.2);
+            double lift = this.getY() < groundY + 4.5 ? 0.14 : Math.sin(age * 0.06) * 0.05;
+            Vec3d patrol = new Vec3d(Math.cos(orbitAngle) * 0.2, lift, Math.sin(orbitAngle) * 0.2);
             this.setVelocity(patrol);
             this.setYaw((float) (MathHelper.atan2(-patrol.x, patrol.z) * (180.0 / Math.PI)));
             this.bodyYaw = this.getYaw();
@@ -80,7 +84,7 @@ public class GriffinEntity extends HostileEntity implements GeoEntity {
 
         Vec3d goal;
         double speed;
-        if (this.swoopCooldown <= 0) {
+        if (this.swoopCooldown <= 0 && this.canSee(target)) {
             goal = target.getPos().add(0, 1.0, 0);
             speed = 0.62;
             if (this.squaredDistanceTo(target) < 9.0) {
@@ -89,9 +93,10 @@ public class GriffinEntity extends HostileEntity implements GeoEntity {
             }
         } else {
             this.orbitAngle += 0.055f;
+            double orbitY = Math.max(target.getY() + 6.5, groundY + 5.0);
             goal = new Vec3d(
                 target.getX() + Math.cos(orbitAngle) * 10.0,
-                target.getY() + 6.5,
+                orbitY,
                 target.getZ() + Math.sin(orbitAngle) * 10.0
             );
             speed = 0.42;
@@ -106,6 +111,20 @@ public class GriffinEntity extends HostileEntity implements GeoEntity {
             this.bodyYaw = this.getYaw();
             this.headYaw = this.getYaw();
         }
+    }
+
+    @Override
+    public void writeCustomDataToNbt(NbtCompound nbt) {
+        super.writeCustomDataToNbt(nbt);
+        nbt.putInt("SwoopCooldown", swoopCooldown);
+        nbt.putFloat("OrbitAngle", orbitAngle);
+    }
+
+    @Override
+    public void readCustomDataFromNbt(NbtCompound nbt) {
+        super.readCustomDataFromNbt(nbt);
+        this.swoopCooldown = nbt.getInt("SwoopCooldown");
+        this.orbitAngle = nbt.getFloat("OrbitAngle");
     }
 
     @Override
@@ -126,7 +145,7 @@ public class GriffinEntity extends HostileEntity implements GeoEntity {
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>(this, "main", 4, state ->
-            state.setAndContinue(this.isOnGround() && !state.isMoving() ? ANIM_IDLE : ANIM_FLY)
+            state.setAndContinue(ANIM_FLY)
         ));
     }
 

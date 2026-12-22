@@ -96,6 +96,7 @@ public class CraftingStationBlockEntity extends BlockEntity implements ExtendedS
             fuelStack.decrement(1);
             be.fuel += fuelValue;
             be.markDirty();
+            world.updateComparators(pos, state.getBlock());
         }
     }
 
@@ -158,6 +159,9 @@ public class CraftingStationBlockEntity extends BlockEntity implements ExtendedS
         if (type.usesFuel() && recipe.fuelCost() > 0) {
             this.fuel -= recipe.fuelCost();
             markDirty();
+            if (world != null) {
+                world.updateComparators(pos, getCachedState().getBlock());
+            }
         }
 
         // Respect maxCount when delivering output stacks

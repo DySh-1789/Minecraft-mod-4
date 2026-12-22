@@ -11,12 +11,14 @@ import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.mob.HostileEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.Heightmap;
 import net.minecraft.world.World;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
@@ -27,6 +29,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * Wyvern: agile medium flying predator that circles at mid-altitude and spits venom projectiles.
+ * Fixes M-13 (ground clearance and NBT persistence).
  */
 public class WyvernEntity extends HostileEntity implements GeoEntity {
     private static final RawAnimation ANIM_FLY = RawAnimation.begin().thenLoop("fly");
@@ -70,10 +73,12 @@ public class WyvernEntity extends HostileEntity implements GeoEntity {
         }
         if (this.spitCooldown > 0) this.spitCooldown--;
 
+        int groundY = sw.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, getBlockPos().getX(), getBlockPos().getZ());
         LivingEntity target = this.getTarget();
         if (target == null || !target.isAlive()) {
             this.orbitAngle += 0.035f;
-            Vec3d patrol = new Vec3d(Math.cos(orbitAngle) * 0.22, Math.sin(age * 0.05) * 0.05, Math.sin(orbitAngle) * 0.22);
+            double lift = this.getY() < groundY + 5.0 ? 0.14 : Math.sin(age * 0.05) * 0.05;
+            Vec3d patrol = new Vec3d(Math.cos(orbitAngle) * 0.22, lift, Math.sin(orbitAngle) * 0.22);
             this.setVelocity(patrol);
             this.setYaw((float) (MathHelper.atan2(-patrol.x, patrol.z) * (180.0 / Math.PI)));
             this.bodyYaw = this.getYaw();
@@ -81,9 +86,10 @@ public class WyvernEntity extends HostileEntity implements GeoEntity {
         }
 
         this.orbitAngle += 0.05f;
+        double orbitY = Math.max(target.getY() + 6.0 + Math.sin(age * 0.07) * 1.5, groundY + 4.5);
         Vec3d goal = new Vec3d(
             target.getX() + Math.cos(orbitAngle) * 11.5,
-            target.getY() + 6.0 + Math.sin(age * 0.07) * 1.5,
+            orbitY,
             target.getZ() + Math.sin(orbitAngle) * 11.5
         );
         Vec3d delta = goal.subtract(this.getPos());
@@ -106,6 +112,20 @@ public class WyvernEntity extends HostileEntity implements GeoEntity {
             sw.playSound(null, getBlockPos(), SoundEvents.ENTITY_LLAMA_SPIT, SoundCategory.HOSTILE, 1.2f, 0.7f);
             this.spitCooldown = 70;
         }
+    }
+
+    @Override
+    public void writeCustomDataToNbt(NbtCompound nbt) {
+        super.writeCustomDataToNbt(nbt);
+        nbt.putInt("SpitCooldown", spitCooldown);
+        nbt.putFloat("OrbitAngle", orbitAngle);
+    }
+
+    @Override
+    public void readCustomDataFromNbt(NbtCompound nbt) {
+        super.readCustomDataFromNbt(nbt);
+        this.spitCooldown = nbt.getInt("SpitCooldown");
+        this.orbitAngle = nbt.getFloat("OrbitAngle");
     }
 
     @Override

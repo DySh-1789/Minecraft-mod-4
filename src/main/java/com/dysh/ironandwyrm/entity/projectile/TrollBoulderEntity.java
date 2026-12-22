@@ -1,5 +1,6 @@
 package com.dysh.ironandwyrm.entity.projectile;
 
+import com.dysh.ironandwyrm.entity.creature.MountainTrollEntity;
 import com.dysh.ironandwyrm.registry.ModEntities;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
@@ -18,6 +19,7 @@ import net.minecraft.world.World;
 
 /**
  * Heavy gravity-affected stone projectile thrown by Mountain Trolls.
+ * Fixes M-16 (no friendly-fire on fellow trolls, distance falloff on splash) and Age NBT.
  */
 public class TrollBoulderEntity extends ThrownEntity {
     private static final int MAX_AGE = 120;
@@ -45,6 +47,7 @@ public class TrollBoulderEntity extends ThrownEntity {
     protected void writeCustomDataToNbt(NbtCompound nbt) {
         super.writeCustomDataToNbt(nbt);
         nbt.putFloat("BoulderDamage", damage);
+        nbt.putInt("BoulderAge", age);
     }
 
     @Override
@@ -52,6 +55,9 @@ public class TrollBoulderEntity extends ThrownEntity {
         super.readCustomDataFromNbt(nbt);
         if (nbt.contains("BoulderDamage")) {
             damage = nbt.getFloat("BoulderDamage");
+        }
+        if (nbt.contains("BoulderAge")) {
+            age = nbt.getInt("BoulderAge");
         }
     }
 
@@ -70,7 +76,7 @@ public class TrollBoulderEntity extends ThrownEntity {
         super.onEntityHit(hitResult);
         if (!this.getWorld().isClient) {
             Entity target = hitResult.getEntity();
-            if (target != getOwner()) {
+            if (target != getOwner() && !(target instanceof MountainTrollEntity)) {
                 target.damage(getDamageSources().thrown(this, getOwner()), damage);
                 Vec3d knock = this.getVelocity().normalize().multiply(0.95);
                 target.addVelocity(knock.x, 0.35, knock.z);
@@ -93,9 +99,14 @@ public class TrollBoulderEntity extends ThrownEntity {
             sw.spawnParticles(ParticleTypes.EXPLOSION, getX(), getY(), getZ(), 2, 0.3, 0.3, 0.3, 0.02);
             sw.spawnParticles(ParticleTypes.LARGE_SMOKE, getX(), getY(), getZ(), 10, 0.5, 0.4, 0.5, 0.05);
             sw.playSound(null, getBlockPos(), SoundEvents.BLOCK_STONE_BREAK, SoundCategory.HOSTILE, 1.4f, 0.65f);
-            Box splash = getBoundingBox().expand(2.2);
-            for (LivingEntity e : sw.getEntitiesByClass(LivingEntity.class, splash, ent -> ent.isAlive() && ent != getOwner() && ent != directTarget)) {
-                e.damage(getDamageSources().thrown(this, getOwner()), damage * 0.45f);
+            Box splash = getBoundingBox().expand(2.5);
+            for (LivingEntity e : sw.getEntitiesByClass(LivingEntity.class, splash,
+                ent -> ent.isAlive() && ent != getOwner() && ent != directTarget && !(ent instanceof MountainTrollEntity))) {
+                double dist = e.distanceTo(this);
+                if (dist <= 2.5) {
+                    float scale = (float) Math.max(0.25, 1.0 - (dist / 3.0));
+                    e.damage(getDamageSources().thrown(this, getOwner()), damage * 0.45f * scale);
+                }
             }
         }
         this.discard();

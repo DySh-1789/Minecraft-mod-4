@@ -27,6 +27,7 @@ public final class ModLootModifiers {
             if (ENDER_DRAGON_LOOT.equals(id)) {
                 tableBuilder.pool(LootPool.builder()
                     .rolls(ConstantLootNumberProvider.create(1))
+                    .conditionally(net.minecraft.loot.condition.KilledByPlayerLootCondition.builder())
                     .conditionally(net.minecraft.loot.condition.RandomChanceLootCondition.builder(0.5f))
                     .with(ItemEntry.builder(ModItems.STORM_DRAGON_HEART))
                     .with(ItemEntry.builder(ModItems.FIRE_DRAGON_HEART))
@@ -34,6 +35,7 @@ public final class ModLootModifiers {
             } else if (WITHER_LOOT.equals(id)) {
                 tableBuilder.pool(LootPool.builder()
                     .rolls(ConstantLootNumberProvider.create(1))
+                    .conditionally(net.minecraft.loot.condition.KilledByPlayerLootCondition.builder())
                     .conditionally(net.minecraft.loot.condition.RandomChanceLootCondition.builder(0.35f))
                     .with(ItemEntry.builder(ModItems.FIRE_DRAGON_HEART)));
             }

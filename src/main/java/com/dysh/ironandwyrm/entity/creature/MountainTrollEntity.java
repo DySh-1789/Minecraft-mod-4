@@ -1,6 +1,7 @@
 package com.dysh.ironandwyrm.entity.creature;
 
 import com.dysh.ironandwyrm.entity.projectile.TrollBoulderEntity;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.ai.goal.ActiveTargetGoal;
@@ -16,13 +17,13 @@ import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.mob.HostileEntity;
 import net.minecraft.entity.passive.MerchantEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.nbt.NbtCompound;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.tag.DamageTypeTags;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
@@ -33,7 +34,8 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * Mountain Troll: regenerates health unless burned/suppressed by fire damage,
- * and hurls heavy {@link TrollBoulderEntity} projectiles at mid-range targets.
+ * and hurls heavy {@link TrollBoulderEntity} projectiles.
+ * Fixes M-12 (melee attack animation + NBT persistence for cooldowns).
  */
 public class MountainTrollEntity extends HostileEntity implements GeoEntity {
     private static final RawAnimation ANIM_IDLE = RawAnimation.begin().thenLoop("idle");
@@ -73,9 +75,18 @@ public class MountainTrollEntity extends HostileEntity implements GeoEntity {
     }
 
     @Override
+    public boolean tryAttack(Entity target) {
+        boolean hit = super.tryAttack(target);
+        if (hit && !this.getWorld().isClient) {
+            this.triggerAnim("main", "attack");
+        }
+        return hit;
+    }
+
+    @Override
     public boolean damage(DamageSource source, float amount) {
         if (source.isIn(DamageTypeTags.IS_FIRE) || source.isIn(DamageTypeTags.IS_EXPLOSION)) {
-            this.regenSuppressTicks = 160; // Fire/explosives shut down troll regeneration for 8s
+            this.regenSuppressTicks = 160;
         }
         return super.damage(source, amount);
     }
@@ -120,6 +131,20 @@ public class MountainTrollEntity extends HostileEntity implements GeoEntity {
         sw.spawnEntity(boulder);
         sw.playSound(null, getBlockPos(), SoundEvents.ENTITY_IRON_GOLEM_ATTACK, SoundCategory.HOSTILE, 1.1f, 0.6f);
         this.triggerAnim("main", "attack");
+    }
+
+    @Override
+    public void writeCustomDataToNbt(NbtCompound nbt) {
+        super.writeCustomDataToNbt(nbt);
+        nbt.putInt("RegenSuppressTicks", regenSuppressTicks);
+        nbt.putInt("BoulderCooldown", boulderCooldown);
+    }
+
+    @Override
+    public void readCustomDataFromNbt(NbtCompound nbt) {
+        super.readCustomDataFromNbt(nbt);
+        this.regenSuppressTicks = nbt.getInt("RegenSuppressTicks");
+        this.boulderCooldown = nbt.getInt("BoulderCooldown");
     }
 
     @Override

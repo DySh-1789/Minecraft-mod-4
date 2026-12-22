@@ -319,7 +319,7 @@ public final class StationRecipeManager {
         });
     }
 
-    private static StationRecipe parseJson(Identifier resourceId, JsonObject json) {
+    public static StationRecipe parseJson(Identifier resourceId, JsonObject json) {
         String path = resourceId.getPath();
         String stripped = path.substring("station_recipes/".length(), path.length() - ".json".length());
         Identifier id = json.has("id")
@@ -330,18 +330,31 @@ public final class StationRecipeManager {
             ? new Identifier(json.get("required_engram").getAsString())
             : null;
         int fuelCost = json.has("fuel_cost") ? json.get("fuel_cost").getAsInt() : 0;
+        if (fuelCost < 0) {
+            throw new IllegalArgumentException("fuel_cost must be >= 0 for recipe " + id);
+        }
         List<StationRecipe.IngredientEntry> ingredients = new ArrayList<>();
         JsonArray arr = json.getAsJsonArray("ingredients");
         for (JsonElement el : arr) {
             JsonObject ing = el.getAsJsonObject();
+            int count = ing.get("count").getAsInt();
+            if (count <= 0) {
+                throw new IllegalArgumentException("ingredient count must be > 0 for recipe " + id);
+            }
             ingredients.add(new StationRecipe.IngredientEntry(
                 new Identifier(ing.get("item").getAsString()),
-                ing.get("count").getAsInt()
+                count
             ));
+        }
+        if (ingredients.isEmpty()) {
+            throw new IllegalArgumentException("ingredients must not be empty for recipe " + id);
         }
         JsonObject out = json.getAsJsonObject("output");
         Identifier outputItem = new Identifier(out.get("item").getAsString());
         int outputCount = out.has("count") ? out.get("count").getAsInt() : 1;
+        if (outputCount <= 0) {
+            throw new IllegalArgumentException("output count must be > 0 for recipe " + id);
+        }
         return new StationRecipe(id, station, requiredEngram, fuelCost, List.copyOf(ingredients), outputItem, outputCount);
     }
 
