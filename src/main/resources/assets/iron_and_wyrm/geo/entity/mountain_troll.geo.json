@@ -1,0 +1,223 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.iron_and_wyrm.mountain_troll",
+        "texture_width": 64,
+        "texture_height": 64,
+        "visible_bounds_width": 4,
+        "visible_bounds_height": 5,
+        "visible_bounds_offset": [
+          0,
+          1.0499999999999998,
+          0
+        ]
+      },
+      "bones": [
+        {
+          "name": "root",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "body",
+          "parent": "root",
+          "pivot": [
+            0,
+            16,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -9.0,
+                16,
+                -6.0
+              ],
+              "size": [
+                18,
+                20,
+                12
+              ],
+              "uv": [
+                0,
+                16
+              ]
+            }
+          ]
+        },
+        {
+          "name": "head",
+          "parent": "body",
+          "pivot": [
+            0,
+            36,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -5.5,
+                36,
+                -5.5
+              ],
+              "size": [
+                11,
+                11,
+                11
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            },
+            {
+              "origin": [
+                -3.8499999999999996,
+                42.05,
+                -6.0
+              ],
+              "size": [
+                2.2,
+                1.76,
+                1
+              ],
+              "uv": [
+                2,
+                2
+              ]
+            },
+            {
+              "origin": [
+                1.65,
+                42.05,
+                -6.0
+              ],
+              "size": [
+                2.2,
+                1.76,
+                1
+              ],
+              "uv": [
+                2,
+                2
+              ]
+            }
+          ]
+        },
+        {
+          "name": "left_arm",
+          "parent": "body",
+          "pivot": [
+            -12.5,
+            34,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -16.0,
+                20,
+                -3.5
+              ],
+              "size": [
+                7,
+                16,
+                7
+              ],
+              "uv": [
+                32,
+                16
+              ]
+            }
+          ]
+        },
+        {
+          "name": "right_arm",
+          "parent": "body",
+          "pivot": [
+            12.5,
+            34,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                9.0,
+                20,
+                -3.5
+              ],
+              "size": [
+                7,
+                16,
+                7
+              ],
+              "uv": [
+                32,
+                16
+              ]
+            }
+          ]
+        },
+        {
+          "name": "left_leg",
+          "parent": "root",
+          "pivot": [
+            -4.5,
+            16,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -8.0,
+                0,
+                -3.5
+              ],
+              "size": [
+                7,
+                16,
+                7
+              ],
+              "uv": [
+                48,
+                16
+              ]
+            }
+          ]
+        },
+        {
+          "name": "right_leg",
+          "parent": "root",
+          "pivot": [
+            4.5,
+            16,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                1.0,
+                0,
+                -3.5
+              ],
+              "size": [
+                7,
+                16,
+                7
+              ],
+              "uv": [
+                48,
+                16
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

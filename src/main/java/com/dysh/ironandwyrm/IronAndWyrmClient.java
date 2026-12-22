@@ -57,6 +57,23 @@ public class IronAndWyrmClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.PLASMA_BOLT, ctx -> new SimpleProjectileRenderer<>(ctx, 0.55f, 0xFFB85CFF));
         EntityRendererRegistry.register(ModEntities.DYNAMITE, ctx -> new SimpleProjectileRenderer<>(ctx, 0.32f, 0xFFCC3333));
 
+        // Stage 4 multi-part dragons, projectiles & fantasy bestiary
+        EntityRendererRegistry.register(ModEntities.DRAGON_PART, com.dysh.ironandwyrm.client.render.EmptyPartRenderer::new);
+        EntityRendererRegistry.register(ModEntities.DRAGON_BREATH, com.dysh.ironandwyrm.client.render.DragonBreathRenderer::new);
+        EntityRendererRegistry.register(ModEntities.TROLL_BOULDER, ctx -> new SimpleProjectileRenderer<>(ctx, 0.72f, 0xFF70757A));
+        EntityRendererRegistry.register(ModEntities.WYVERN_VENOM, ctx -> new SimpleProjectileRenderer<>(ctx, 0.42f, 0xFF66E04D));
+
+        EntityRendererRegistry.register(ModEntities.FIRE_DRAGON, ctx -> new com.dysh.ironandwyrm.client.render.DragonGeoRenderer(ctx, com.dysh.ironandwyrm.entity.creature.dragon.DragonElement.FIRE));
+        EntityRendererRegistry.register(ModEntities.ICE_DRAGON, ctx -> new com.dysh.ironandwyrm.client.render.DragonGeoRenderer(ctx, com.dysh.ironandwyrm.entity.creature.dragon.DragonElement.ICE));
+        EntityRendererRegistry.register(ModEntities.STORM_DRAGON, ctx -> new com.dysh.ironandwyrm.client.render.DragonGeoRenderer(ctx, com.dysh.ironandwyrm.entity.creature.dragon.DragonElement.STORM));
+
+        EntityRendererRegistry.register(ModEntities.MOUNTAIN_TROLL, ctx -> new com.dysh.ironandwyrm.client.render.CreatureGeoRenderer<>(ctx, "mountain_troll", true, 0.95f));
+        EntityRendererRegistry.register(ModEntities.GRIFFIN, ctx -> new com.dysh.ironandwyrm.client.render.CreatureGeoRenderer<>(ctx, "griffin", true, 0.8f));
+        EntityRendererRegistry.register(ModEntities.OGRE_BRUTE, ctx -> new com.dysh.ironandwyrm.client.render.CreatureGeoRenderer<>(ctx, "ogre_brute", true, 0.85f));
+        EntityRendererRegistry.register(ModEntities.ARCANE_GOLEM, ctx -> new com.dysh.ironandwyrm.client.render.CreatureGeoRenderer<>(ctx, "arcane_golem", true, 0.95f));
+        EntityRendererRegistry.register(ModEntities.WYVERN, ctx -> new com.dysh.ironandwyrm.client.render.CreatureGeoRenderer<>(ctx, "wyvern", true, 1.0f));
+        EntityRendererRegistry.register(ModEntities.DIRE_WOLF, ctx -> new com.dysh.ironandwyrm.client.render.CreatureGeoRenderer<>(ctx, "dire_wolf", true, 0.6f));
+
         BlockRenderLayerMap.INSTANCE.putBlocks(
             RenderLayer.getCutout(),
             ModBlocks.SILVERWOOD_SAPLING,

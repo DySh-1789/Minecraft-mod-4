@@ -1,6 +1,10 @@
 {
   "replace": false,
   "values": [
-    "minecraft:ender_dragon"
+    "minecraft:ender_dragon",
+    "iron_and_wyrm:fire_dragon",
+    "iron_and_wyrm:ice_dragon",
+    "iron_and_wyrm:storm_dragon",
+    "iron_and_wyrm:wyvern"
   ]
 }

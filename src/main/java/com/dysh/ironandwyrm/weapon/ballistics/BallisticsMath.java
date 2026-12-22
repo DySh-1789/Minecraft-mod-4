@@ -41,6 +41,41 @@ public final class BallisticsMath {
         return (float) Math.max(0.5, result);
     }
 
+    /**
+     * Computes ballistic damage against a multi-part entity hitbox (e.g. dragon parts).
+     * Unlike {@link #computeEffectiveDamage}, partMultiplier may be &lt; 1.0 (e.g. 0.6x armored body)
+     * as well as &gt; 1.0 (e.g. 2.0x head weak-spot or 2.5x open mouth during breath attack).
+     */
+    public static float computePartDamage(
+        float baseDamage,
+        double distance,
+        double effectiveRange,
+        double maxRange,
+        double targetArmor,
+        float armorPenetration,
+        float partMultiplier,
+        float bonusMult
+    ) {
+        if (!Float.isFinite(baseDamage) || baseDamage <= 0.0f) {
+            return 0.0f;
+        }
+        double safeDist = Double.isFinite(distance) ? Math.max(0.0, distance) : 0.0;
+        double safeArmor = Double.isFinite(targetArmor) ? Math.max(0.0, targetArmor) : 0.0;
+        float safePen = Float.isFinite(armorPenetration) ? Math.max(0.0f, Math.min(1.0f, armorPenetration)) : 0.0f;
+        float safePart = Float.isFinite(partMultiplier) ? Math.max(0.1f, partMultiplier) : 1.0f;
+        float safeBonus = Float.isFinite(bonusMult) ? Math.max(0.0f, bonusMult) : 1.0f;
+
+        double falloff = computeFalloff(safeDist, effectiveRange, maxRange);
+        double effectiveArmor = Math.max(0.0, safeArmor * (1.0 - safePen));
+        double armorFactor = 1.0 - Math.min(0.75, effectiveArmor * 0.028);
+
+        double result = baseDamage * falloff * armorFactor * safePart * safeBonus;
+        if (!Double.isFinite(result)) {
+            return 0.0f;
+        }
+        return (float) Math.max(0.5, result);
+    }
+
     public static double computeFalloff(double distance, double effectiveRange, double maxRange) {
         if (!Double.isFinite(distance) || distance <= effectiveRange || maxRange <= effectiveRange) {
             return 1.0;

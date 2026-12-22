@@ -9,9 +9,8 @@ import net.minecraft.loot.provider.number.ConstantLootNumberProvider;
 import net.minecraft.util.Identifier;
 
 /**
- * Temporary Tier 4 boss progression bridge until Stage 4 Dragons are implemented.
- * Grants Dragon Hearts from the Ender Dragon and Wither so Mythril Railgun and
- * Wyrm Plasma Cannon are obtainable in survival without softlocking.
+ * Optional cross-dimension boss bonus drops for Dragon Hearts (since Stage 4 elemental dragons
+ * now drop guaranteed Scales and Hearts upon defeat).
  */
 public final class ModLootModifiers {
     private static final Identifier ENDER_DRAGON_LOOT = EntityType.ENDER_DRAGON.getLootTableId();
@@ -28,15 +27,17 @@ public final class ModLootModifiers {
             if (ENDER_DRAGON_LOOT.equals(id)) {
                 tableBuilder.pool(LootPool.builder()
                     .rolls(ConstantLootNumberProvider.create(1))
+                    .conditionally(net.minecraft.loot.condition.RandomChanceLootCondition.builder(0.5f))
                     .with(ItemEntry.builder(ModItems.STORM_DRAGON_HEART))
                     .with(ItemEntry.builder(ModItems.FIRE_DRAGON_HEART))
                     .with(ItemEntry.builder(ModItems.ICE_DRAGON_HEART)));
             } else if (WITHER_LOOT.equals(id)) {
                 tableBuilder.pool(LootPool.builder()
                     .rolls(ConstantLootNumberProvider.create(1))
+                    .conditionally(net.minecraft.loot.condition.RandomChanceLootCondition.builder(0.35f))
                     .with(ItemEntry.builder(ModItems.FIRE_DRAGON_HEART)));
             }
         });
-        IronAndWyrmMod.LOGGER.debug("Registered temporary Dragon Heart boss drops for {}", IronAndWyrmMod.MOD_ID);
+        IronAndWyrmMod.LOGGER.debug("Registered optional cross-dimension Dragon Heart drops for {}", IronAndWyrmMod.MOD_ID);
     }
 }

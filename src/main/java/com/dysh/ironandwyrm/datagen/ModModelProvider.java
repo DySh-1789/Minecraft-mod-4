@@ -76,9 +76,17 @@ public class ModModelProvider extends FabricModelProvider {
 
     @Override
     public void generateItemModels(ItemModelGenerator gen) {
+        net.minecraft.data.client.Model spawnEggModel = new net.minecraft.data.client.Model(
+            java.util.Optional.of(new Identifier("minecraft", "item/template_spawn_egg")),
+            java.util.Optional.empty()
+        );
         for (Item item : ModItems.getAll()) {
             if (item instanceof com.dysh.ironandwyrm.weapon.AbstractFirearmItem) {
                 continue; // GeckoLib 3D item models use custom builtin/entity JSONs
+            }
+            if (item instanceof net.minecraft.item.SpawnEggItem) {
+                gen.register(item, spawnEggModel);
+                continue;
             }
             gen.register(item, Models.GENERATED);
         }

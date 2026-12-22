@@ -32,7 +32,7 @@ public class IronAndWyrmMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        LOGGER.info("Initializing Iron & Wyrm (0.3.1-alpha: Audit Fixes & Hardening)");
+        LOGGER.info("Initializing Iron & Wyrm (0.4.0-alpha: Fantasy Bestiary & Multi-Part Dragons)");
 
         ModConfig.load();
         GeckoLib.initialize();
@@ -57,6 +57,7 @@ public class IronAndWyrmMod implements ModInitializer {
 
         ModFeatures.register();
         ModOreGeneration.register();
+        com.dysh.ironandwyrm.worldgen.ModEntitySpawns.register();
 
         EngramRegistry.register();
         StationRecipeManager.register();

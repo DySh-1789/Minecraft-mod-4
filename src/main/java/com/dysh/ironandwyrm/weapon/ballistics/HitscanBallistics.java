@@ -125,18 +125,21 @@ public final class HitscanBallistics {
                     ? living.getAttributeValue(EntityAttributes.GENERIC_ARMOR) * part.getArmorMultiplier()
                     : 0.0;
                 hitIsCrit = part.isWeakSpot();
-                float dmg = BallisticsMath.computeEffectiveDamage(
+                float dmg = BallisticsMath.computePartDamage(
                     scaledBase,
                     candidate.distance(),
                     req.effectiveRange(),
                     req.maxRange(),
                     armor,
                     req.armorPenetration(),
-                    hitIsCrit,
                     part.getDamageMultiplier(),
                     req.dragonBonusMultiplier()
                 );
                 applied = part.applyPartDamage(damageSource, dmg, req.armorPenetration());
+                if (applied && hitIsCrit) {
+                    world.playSound(null, targetOwner.getBlockPos(), SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP,
+                        SoundCategory.PLAYERS, 0.45f, 1.95f);
+                }
             } else if (candidate.entity() instanceof LivingEntity living) {
                 double armor = living.getAttributeValue(EntityAttributes.GENERIC_ARMOR);
                 hitIsCrit = candidate.hitPos().y >= living.getEyeY() - 0.18 && living.getHeight() >= 1.2f;
@@ -153,6 +156,9 @@ public final class HitscanBallistics {
                     req.headshotMultiplier(),
                     bonus
                 );
+                if (living instanceof BallisticReactive reactive) {
+                    dmg = reactive.modifyBallisticDamage(damageSource, dmg, req.armorPenetration());
+                }
                 int prevRegen = living.timeUntilRegen;
                 living.timeUntilRegen = 0;
                 applied = living.damage(damageSource, dmg);

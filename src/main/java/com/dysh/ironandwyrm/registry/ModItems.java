@@ -149,6 +149,17 @@ public final class ModItems {
     public static final Item ARCANE_EXO_LEGGINGS = register("arcane_exo_leggings", new ArcaneExoArmorItem(ArmorItem.Type.LEGGINGS, new Item.Settings().rarity(Rarity.EPIC).fireproof()));
     public static final Item ARCANE_EXO_BOOTS = register("arcane_exo_boots", new ArcaneExoArmorItem(ArmorItem.Type.BOOTS, new Item.Settings().rarity(Rarity.EPIC).fireproof()));
 
+    // === STAGE 4: BESTIARY SPAWN EGGS ===
+    public static final Item FIRE_DRAGON_SPAWN_EGG = register("fire_dragon_spawn_egg", new net.minecraft.item.SpawnEggItem(ModEntities.FIRE_DRAGON, 0x8C2318, 0xFF8C24, new Item.Settings()));
+    public static final Item ICE_DRAGON_SPAWN_EGG = register("ice_dragon_spawn_egg", new net.minecraft.item.SpawnEggItem(ModEntities.ICE_DRAGON, 0x2F5F8F, 0xA8F0FF, new Item.Settings()));
+    public static final Item STORM_DRAGON_SPAWN_EGG = register("storm_dragon_spawn_egg", new net.minecraft.item.SpawnEggItem(ModEntities.STORM_DRAGON, 0x3D235C, 0xC97BFF, new Item.Settings()));
+    public static final Item MOUNTAIN_TROLL_SPAWN_EGG = register("mountain_troll_spawn_egg", new net.minecraft.item.SpawnEggItem(ModEntities.MOUNTAIN_TROLL, 0x5A6158, 0x8A9984, new Item.Settings()));
+    public static final Item GRIFFIN_SPAWN_EGG = register("griffin_spawn_egg", new net.minecraft.item.SpawnEggItem(ModEntities.GRIFFIN, 0x9C7543, 0xEDE5D8, new Item.Settings()));
+    public static final Item OGRE_BRUTE_SPAWN_EGG = register("ogre_brute_spawn_egg", new net.minecraft.item.SpawnEggItem(ModEntities.OGRE_BRUTE, 0x5C6B3C, 0x8A4F2B, new Item.Settings()));
+    public static final Item ARCANE_GOLEM_SPAWN_EGG = register("arcane_golem_spawn_egg", new net.minecraft.item.SpawnEggItem(ModEntities.ARCANE_GOLEM, 0x454A59, 0x9966FF, new Item.Settings()));
+    public static final Item WYVERN_SPAWN_EGG = register("wyvern_spawn_egg", new net.minecraft.item.SpawnEggItem(ModEntities.WYVERN, 0x3C5942, 0x80E86B, new Item.Settings()));
+    public static final Item DIRE_WOLF_SPAWN_EGG = register("dire_wolf_spawn_egg", new net.minecraft.item.SpawnEggItem(ModEntities.DIRE_WOLF, 0x4A4E54, 0xC7D2DE, new Item.Settings()));
+
     private ModItems() {
     }
 
