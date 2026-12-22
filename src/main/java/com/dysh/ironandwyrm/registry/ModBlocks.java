@@ -72,6 +72,52 @@ public final class ModBlocks {
     public static final Block AUTO_TURRET = register("auto_turret",
         new com.dysh.ironandwyrm.block.AutoTurretBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).strength(6.0f, 12.0f).nonOpaque()));
 
+    // === STAGE 3: FANTASY FLORA & WORLDGEN TERRAIN BLOCKS ===
+    public static final Block SILVERWOOD_LOG = register("silverwood_log",
+        new net.minecraft.block.PillarBlock(FabricBlockSettings.copyOf(Blocks.OAK_LOG).strength(2.2f)));
+    public static final Block SILVERWOOD_PLANKS = register("silverwood_planks",
+        new Block(FabricBlockSettings.copyOf(Blocks.OAK_PLANKS).strength(2.0f, 3.0f)));
+    public static final Block SILVERWOOD_LEAVES = register("silverwood_leaves",
+        new net.minecraft.block.LeavesBlock(FabricBlockSettings.copyOf(Blocks.OAK_LEAVES).luminance(state -> 2)));
+    public static final Block SILVERWOOD_SAPLING = register("silverwood_sapling",
+        new net.minecraft.block.SaplingBlock(
+            new net.minecraft.block.SaplingGenerator(
+                "silverwood",
+                java.util.Optional.empty(),
+                java.util.Optional.of(com.dysh.ironandwyrm.worldgen.ModConfiguredFeatures.SILVERWOOD_TREE_KEY),
+                java.util.Optional.empty()
+            ),
+            FabricBlockSettings.copyOf(Blocks.OAK_SAPLING)
+        ));
+
+    public static final Block CHARRED_LOG = register("charred_log",
+        new net.minecraft.block.PillarBlock(FabricBlockSettings.copyOf(Blocks.DARK_OAK_LOG).strength(2.4f)));
+    public static final Block CHARRED_PLANKS = register("charred_planks",
+        new Block(FabricBlockSettings.copyOf(Blocks.DARK_OAK_PLANKS).strength(2.2f, 3.5f)));
+    public static final Block CHARRED_LEAVES = register("charred_leaves",
+        new net.minecraft.block.LeavesBlock(FabricBlockSettings.copyOf(Blocks.DARK_OAK_LEAVES)));
+    public static final Block CHARRED_SAPLING = register("charred_sapling",
+        new net.minecraft.block.SaplingBlock(
+            new net.minecraft.block.SaplingGenerator(
+                "charred",
+                java.util.Optional.empty(),
+                java.util.Optional.of(com.dysh.ironandwyrm.worldgen.ModConfiguredFeatures.CHARRED_TREE_KEY),
+                java.util.Optional.empty()
+            ),
+            FabricBlockSettings.copyOf(Blocks.DARK_OAK_SAPLING)
+        ));
+
+    public static final Block ELVEN_MOSS_BLOCK = register("elven_moss_block",
+        new Block(FabricBlockSettings.copyOf(Blocks.MOSS_BLOCK).strength(0.4f).sounds(BlockSoundGroup.MOSS_BLOCK)));
+    public static final Block VOLCANIC_ASH_BLOCK = register("volcanic_ash_block",
+        new Block(FabricBlockSettings.copyOf(Blocks.SAND).strength(0.6f).sounds(BlockSoundGroup.GRAVEL)));
+    public static final Block SCORCHED_EARTH_BLOCK = register("scorched_earth_block",
+        new Block(FabricBlockSettings.copyOf(Blocks.COARSE_DIRT).strength(0.8f)));
+    public static final Block ARCANE_TURF_BLOCK = register("arcane_turf_block",
+        new Block(FabricBlockSettings.copyOf(Blocks.GRASS_BLOCK).strength(0.7f).luminance(state -> 1)));
+    public static final Block FROSTED_SLATE_BLOCK = register("frosted_slate_block",
+        new Block(FabricBlockSettings.copyOf(Blocks.DEEPSLATE).strength(2.8f, 5.0f)));
+
     private ModBlocks() {
     }
 

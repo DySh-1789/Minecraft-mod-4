@@ -38,5 +38,22 @@ public class ModLootTableProvider extends FabricBlockLootTableProvider {
         addDrop(ModBlocks.FABRICATOR);
         addDrop(ModBlocks.ARCANE_REPLICATOR);
         addDrop(ModBlocks.AUTO_TURRET);
+
+        // Stage 3 flora & terrain blocks
+        addDrop(ModBlocks.SILVERWOOD_LOG);
+        addDrop(ModBlocks.SILVERWOOD_PLANKS);
+        addDrop(ModBlocks.SILVERWOOD_SAPLING);
+        addDrop(ModBlocks.SILVERWOOD_LEAVES, leavesDrops(ModBlocks.SILVERWOOD_LEAVES, ModBlocks.SILVERWOOD_SAPLING, 0.05f));
+
+        addDrop(ModBlocks.CHARRED_LOG);
+        addDrop(ModBlocks.CHARRED_PLANKS);
+        addDrop(ModBlocks.CHARRED_SAPLING);
+        addDrop(ModBlocks.CHARRED_LEAVES, leavesDrops(ModBlocks.CHARRED_LEAVES, ModBlocks.CHARRED_SAPLING, 0.05f));
+
+        addDrop(ModBlocks.ELVEN_MOSS_BLOCK);
+        addDrop(ModBlocks.VOLCANIC_ASH_BLOCK);
+        addDrop(ModBlocks.SCORCHED_EARTH_BLOCK);
+        addDrop(ModBlocks.ARCANE_TURF_BLOCK);
+        addDrop(ModBlocks.FROSTED_SLATE_BLOCK);
     }
 }

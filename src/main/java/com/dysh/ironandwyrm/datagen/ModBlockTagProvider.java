@@ -60,5 +60,40 @@ public class ModBlockTagProvider extends FabricTagProvider.BlockTagProvider {
             .add(ModBlocks.DEEPSLATE_MYTHRIL_ORE)
             .add(ModBlocks.MYTHRIL_BLOCK)
             .add(ModBlocks.ARCANE_REPLICATOR);
+
+        getOrCreateTagBuilder(BlockTags.PICKAXE_MINEABLE)
+            .add(ModBlocks.FROSTED_SLATE_BLOCK);
+
+        getOrCreateTagBuilder(BlockTags.SHOVEL_MINEABLE)
+            .add(ModBlocks.VOLCANIC_ASH_BLOCK)
+            .add(ModBlocks.SCORCHED_EARTH_BLOCK)
+            .add(ModBlocks.ARCANE_TURF_BLOCK);
+
+        getOrCreateTagBuilder(BlockTags.AXE_MINEABLE)
+            .add(ModBlocks.SILVERWOOD_LOG)
+            .add(ModBlocks.SILVERWOOD_PLANKS)
+            .add(ModBlocks.CHARRED_LOG)
+            .add(ModBlocks.CHARRED_PLANKS);
+
+        getOrCreateTagBuilder(BlockTags.LOGS_THAT_BURN)
+            .add(ModBlocks.SILVERWOOD_LOG)
+            .add(ModBlocks.CHARRED_LOG);
+
+        getOrCreateTagBuilder(BlockTags.PLANKS)
+            .add(ModBlocks.SILVERWOOD_PLANKS)
+            .add(ModBlocks.CHARRED_PLANKS);
+
+        getOrCreateTagBuilder(BlockTags.LEAVES)
+            .add(ModBlocks.SILVERWOOD_LEAVES)
+            .add(ModBlocks.CHARRED_LEAVES);
+
+        getOrCreateTagBuilder(BlockTags.DIRT)
+            .add(ModBlocks.ELVEN_MOSS_BLOCK)
+            .add(ModBlocks.SCORCHED_EARTH_BLOCK)
+            .add(ModBlocks.ARCANE_TURF_BLOCK);
+
+        getOrCreateTagBuilder(BlockTags.SAPLINGS)
+            .add(ModBlocks.SILVERWOOD_SAPLING)
+            .add(ModBlocks.CHARRED_SAPLING);
     }
 }

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "iron_and_wyrm:block/silverwood_log_top",
+    "side": "iron_and_wyrm:block/silverwood_log"
+  }
+}

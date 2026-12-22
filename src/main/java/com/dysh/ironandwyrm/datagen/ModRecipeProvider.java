@@ -60,5 +60,16 @@ public class ModRecipeProvider extends FabricRecipeProvider {
             .input('P', ModItems.POLYMER)
             .criterion(hasItem(ModItems.TUNGSTEN_INGOT), conditionsFromItem(ModItems.TUNGSTEN_INGOT))
             .offerTo(exporter);
+
+        // Stage 3 wood planks recipes
+        net.minecraft.data.server.recipe.ShapelessRecipeJsonBuilder.create(RecipeCategory.BUILDING_BLOCKS, ModBlocks.SILVERWOOD_PLANKS, 4)
+            .input(ModBlocks.SILVERWOOD_LOG)
+            .criterion(hasItem(ModBlocks.SILVERWOOD_LOG), conditionsFromItem(ModBlocks.SILVERWOOD_LOG))
+            .offerTo(exporter);
+
+        net.minecraft.data.server.recipe.ShapelessRecipeJsonBuilder.create(RecipeCategory.BUILDING_BLOCKS, ModBlocks.CHARRED_PLANKS, 4)
+            .input(ModBlocks.CHARRED_LOG)
+            .criterion(hasItem(ModBlocks.CHARRED_LOG), conditionsFromItem(ModBlocks.CHARRED_LOG))
+            .offerTo(exporter);
     }
 }

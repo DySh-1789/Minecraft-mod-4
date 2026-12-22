@@ -43,6 +43,23 @@ public class ModModelProvider extends FabricModelProvider {
         registerStation(gen, ModBlocks.GUNSMITH_BENCH);
         registerStation(gen, ModBlocks.FABRICATOR);
         registerStation(gen, ModBlocks.ARCANE_REPLICATOR);
+
+        // Stage 3 flora & worldgen terrain blocks
+        gen.registerLog(ModBlocks.SILVERWOOD_LOG).log(ModBlocks.SILVERWOOD_LOG);
+        gen.registerSimpleCubeAll(ModBlocks.SILVERWOOD_PLANKS);
+        gen.registerSimpleCubeAll(ModBlocks.SILVERWOOD_LEAVES);
+        gen.registerTintableCross(ModBlocks.SILVERWOOD_SAPLING, BlockStateModelGenerator.TintType.NOT_TINTED);
+
+        gen.registerLog(ModBlocks.CHARRED_LOG).log(ModBlocks.CHARRED_LOG);
+        gen.registerSimpleCubeAll(ModBlocks.CHARRED_PLANKS);
+        gen.registerSimpleCubeAll(ModBlocks.CHARRED_LEAVES);
+        gen.registerTintableCross(ModBlocks.CHARRED_SAPLING, BlockStateModelGenerator.TintType.NOT_TINTED);
+
+        gen.registerSimpleCubeAll(ModBlocks.ELVEN_MOSS_BLOCK);
+        gen.registerSimpleCubeAll(ModBlocks.VOLCANIC_ASH_BLOCK);
+        gen.registerSimpleCubeAll(ModBlocks.SCORCHED_EARTH_BLOCK);
+        gen.registerSimpleCubeAll(ModBlocks.ARCANE_TURF_BLOCK);
+        gen.registerSimpleCubeAll(ModBlocks.FROSTED_SLATE_BLOCK);
     }
 
     private static void registerStation(BlockStateModelGenerator gen, Block block) {

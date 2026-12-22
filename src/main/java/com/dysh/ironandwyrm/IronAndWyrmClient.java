@@ -35,5 +35,13 @@ public class IronAndWyrmClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.ROCKET, ctx -> new SimpleProjectileRenderer<>(ctx, 0.45f, 0xFFFF6B35));
         EntityRendererRegistry.register(ModEntities.PLASMA_BOLT, ctx -> new SimpleProjectileRenderer<>(ctx, 0.55f, 0xFFB85CFF));
         EntityRendererRegistry.register(ModEntities.DYNAMITE, ctx -> new SimpleProjectileRenderer<>(ctx, 0.32f, 0xFFCC3333));
+
+        net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap.INSTANCE.putBlocks(
+            net.minecraft.client.render.RenderLayer.getCutout(),
+            com.dysh.ironandwyrm.registry.ModBlocks.SILVERWOOD_SAPLING,
+            com.dysh.ironandwyrm.registry.ModBlocks.CHARRED_SAPLING,
+            com.dysh.ironandwyrm.registry.ModBlocks.SILVERWOOD_LEAVES,
+            com.dysh.ironandwyrm.registry.ModBlocks.CHARRED_LEAVES
+        );
     }
 }
