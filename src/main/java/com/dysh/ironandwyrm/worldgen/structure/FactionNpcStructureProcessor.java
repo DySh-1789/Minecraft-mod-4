@@ -123,11 +123,16 @@ public class FactionNpcStructureProcessor extends StructureProcessor {
 
         if (entity instanceof MobEntity mob) {
             mob.setPersistent();
-            mob.initialize(world, world.getLocalDifficulty(spawnPos), SpawnReason.STRUCTURE, null, null);
+            net.minecraft.world.LocalDifficulty difficulty = world.isChunkLoaded(spawnPos.getX() >> 4, spawnPos.getZ() >> 4)
+                    ? world.getLocalDifficulty(spawnPos)
+                    : new net.minecraft.world.LocalDifficulty(world.getDifficulty(), 0L, 0L, 0.0f);
+            mob.initialize(world, difficulty, SpawnReason.STRUCTURE, null, null);
         }
         if (entity instanceof AbstractFactionNpcEntity npc) {
             // Bind each NPC to its placed building/post so city guards hold districts instead of crowding one corner.
             npc.setHomePos(spawnPos.toImmutable());
+        } else if (entity instanceof com.dysh.ironandwyrm.entity.creature.dragon.AbstractDragonEntity dragon) {
+            dragon.setHomePos(spawnPos.toImmutable());
         }
 
         world.spawnEntityAndPassengers(entity);

@@ -148,6 +148,11 @@ public abstract class AbstractFactionNpcEntity extends PathAwareEntity implement
     }
 
     @Override
+    public boolean isDisallowedInPeaceful() {
+        return this.getFaction() == FactionId.ORCS;
+    }
+
+    @Override
     public boolean cannotDespawn() {
         return this.homePos != null || this.isPersistent();
     }

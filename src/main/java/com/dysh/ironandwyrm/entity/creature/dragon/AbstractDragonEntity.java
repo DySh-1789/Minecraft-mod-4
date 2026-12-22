@@ -121,6 +121,10 @@ public abstract class AbstractDragonEntity extends HostileEntity implements GeoE
         return DragonState.fromId(this.dataTracker.get(DRAGON_STATE));
     }
 
+    public void setHomePos(@Nullable BlockPos homePos) {
+        this.homePos = homePos;
+    }
+
     public void setDragonState(DragonState state) {
         if (getDragonState() != state) {
             this.dataTracker.set(DRAGON_STATE, state.getId());
@@ -393,8 +397,10 @@ public abstract class AbstractDragonEntity extends HostileEntity implements GeoE
             if (bypassesArmor) {
                 finalDamage = incomingDamage * part.getDamageMultiplier();
             } else {
-                float penBoost = 1.0f + Math.max(0.0f, Math.min(1.0f, armorPenetration)) * 0.45f;
-                finalDamage = incomingDamage * part.getDamageMultiplier() * penBoost;
+                float armorMult = part.getArmorMultiplier();
+                float ap = Math.max(0.0f, Math.min(1.0f, armorPenetration));
+                float effectiveArmorMult = armorMult + (1.0f - armorMult) * ap;
+                finalDamage = incomingDamage * part.getDamageMultiplier() * effectiveArmorMult;
             }
         }
 
@@ -403,6 +409,7 @@ public abstract class AbstractDragonEntity extends HostileEntity implements GeoE
         if (isBallistic) {
             this.timeUntilRegen = 0;
         }
+        float beforeHp = this.getHealth();
         boolean applied = super.damage(source, finalDamage);
         if (!applied && isBallistic) {
             this.timeUntilRegen = prevRegen;
@@ -412,7 +419,8 @@ public abstract class AbstractDragonEntity extends HostileEntity implements GeoE
         }
 
         if (part.getPartType().isWing() && this.groundedTicks <= 0) {
-            this.wingDamageAccumulated += finalDamage;
+            float hpDelta = Math.max(0.0f, beforeHp - this.getHealth());
+            this.wingDamageAccumulated += hpDelta;
             if (DragonPartMath.shouldKnockDown(this.wingDamageAccumulated, DragonPartMath.WING_KNOCKDOWN_THRESHOLD)) {
                 this.groundedTicks = DragonPartMath.WING_KNOCKDOWN_TICKS;
                 this.setDragonState(DragonState.GROUND_MELEE);

@@ -88,7 +88,7 @@ public class ArcaneExoArmorItem extends ArmorItem {
             if (Boolean.TRUE.equals(REENTRANT_REMAINDER.get())) {
                 return true;
             }
-            if (!(entity instanceof ServerPlayerEntity player) || amount <= 0.0f) {
+            if (!(entity instanceof ServerPlayerEntity player) || !Float.isFinite(amount) || amount <= 0.0f) {
                 return true;
             }
             if (!shouldShieldAbsorb(source)) {
@@ -169,7 +169,8 @@ public class ArcaneExoArmorItem extends ArmorItem {
     }
 
     public static void setShield(ItemStack chest, float value) {
-        chest.getOrCreateNbt().putFloat(NBT_SHIELD, Math.max(0.0f, Math.min(MAX_SHIELD, value)));
+        float safe = Float.isFinite(value) ? Math.max(0.0f, Math.min(MAX_SHIELD, value)) : 0.0f;
+        chest.getOrCreateNbt().putFloat(NBT_SHIELD, safe);
     }
 
     public static int getEmpTicks(ItemStack chest) {

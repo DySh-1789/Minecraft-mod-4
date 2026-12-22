@@ -63,8 +63,8 @@ public class EngramTreeScreen extends Screen {
         this.scrollOffset = Math.max(0, Math.min(maxScroll, this.scrollOffset));
         boolean validInTier = selectedEngramId != null
             && EngramRegistry.get(selectedEngramId).map(d -> d.tier() == selectedTier).orElse(false);
-        if (!validInTier && !initial.isEmpty()) {
-            selectedEngramId = initial.get(0).id();
+        if (!validInTier) {
+            selectedEngramId = initial.isEmpty() ? null : initial.get(0).id();
         }
 
         this.unlockButton = this.addDrawableChild(ButtonWidget.builder(

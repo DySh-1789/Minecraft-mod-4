@@ -1,20 +1,20 @@
 package com.dysh.ironandwyrm.entity.npc;
 
-import com.dysh.ironandwyrm.faction.FactionDiplomacy;
 import com.dysh.ironandwyrm.faction.FactionId;
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.ai.RangedAttackMob;
 import net.minecraft.entity.ai.goal.ProjectileAttackGoal;
 import net.minecraft.entity.attribute.DefaultAttributeContainer;
 import net.minecraft.entity.projectile.ArrowEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.world.World;
 
 /**
- * Elf Archer ranged defender with allied-faction friendly-fire guard (fixes H-3).
+ * Elf Archer ranged defender. Friendly-fire protection for arrows is enforced persistently
+ * in ProgressEventHandler (ServerLivingEntityEvents.ALLOW_DAMAGE) so it survives chunk reloads.
  */
 public class ElfArcherEntity extends AbstractFactionNpcEntity implements RangedAttackMob {
     public ElfArcherEntity(EntityType<? extends ElfArcherEntity> type, World world) {
@@ -38,16 +38,7 @@ public class ElfArcherEntity extends AbstractFactionNpcEntity implements RangedA
 
     @Override
     public void shootAt(LivingEntity target, float pullProgress) {
-        ArrowEntity arrow = new ArrowEntity(this.getWorld(), this, new net.minecraft.item.ItemStack(net.minecraft.item.Items.ARROW)) {
-            @Override
-            protected void onEntityHit(EntityHitResult entityHitResult) {
-                Entity hit = entityHitResult.getEntity();
-                if (hit instanceof AbstractFactionNpcEntity npc && !FactionDiplomacy.areEnemies(FactionId.ELVES, npc.getFaction())) {
-                    return;
-                }
-                super.onEntityHit(entityHitResult);
-            }
-        };
+        ArrowEntity arrow = new ArrowEntity(this.getWorld(), this, new ItemStack(Items.ARROW));
         double dx = target.getX() - this.getX();
         double dy = target.getBodyY(0.33) - arrow.getY();
         double dz = target.getZ() - this.getZ();

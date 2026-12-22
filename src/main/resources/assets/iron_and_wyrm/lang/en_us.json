@@ -225,5 +225,7 @@
   "structure.iron_and_wyrm.silverspire": "Silverspire",
   "structure.iron_and_wyrm.orcish_war_city": "Orcish War City",
   "structure.iron_and_wyrm.blueprint_obelisk": "Blueprint Obelisk",
-  "structure.iron_and_wyrm.dragon_lair": "Dragon Lair"
+  "structure.iron_and_wyrm.dragon_lair_fire": "Fire Dragon Lair",
+  "structure.iron_and_wyrm.dragon_lair_ice": "Ice Dragon Lair",
+  "structure.iron_and_wyrm.dragon_lair_storm": "Storm Dragon Lair"
 }

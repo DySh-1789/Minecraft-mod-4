@@ -42,6 +42,17 @@ public final class ProgressEventHandler {
                 HunterContractManager.onEntityKilled(player, killedEntity);
             }
         });
+
+        // Persistent friendly-fire guard for Elf Archer arrows (survives chunk reload unlike anonymous ArrowEntity).
+        net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
+            if (entity instanceof AbstractFactionNpcEntity victim
+                && source.getSource() instanceof net.minecraft.entity.projectile.ArrowEntity arrow
+                && arrow.getOwner() instanceof ElfArcherEntity
+                && !FactionDiplomacy.areEnemies(FactionId.ELVES, victim.getFaction())) {
+                return false;
+            }
+            return true;
+        });
     }
 
     private static void applyKillReputation(ServerPlayerEntity player, LivingEntity killedEntity) {

@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
  */
 public final class StructureValidationMath {
     public static final String SPAWN_PREFIX = "iron_and_wyrm:spawn/";
-    private static final Pattern VALID_ENTITY_PATH = Pattern.compile("[a-z0-9_./-]+");
+    private static final Pattern VALID_ENTITY_PATH = Pattern.compile("^[a-z0-9_]+$");
 
     private StructureValidationMath() {
     }

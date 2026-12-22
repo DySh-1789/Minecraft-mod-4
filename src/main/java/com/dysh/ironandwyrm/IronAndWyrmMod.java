@@ -32,7 +32,7 @@ public class IronAndWyrmMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        LOGGER.info("Initializing Iron & Wyrm (0.6.0-alpha: Stage 6 Relief-Safe Structures & Settlements)");
+        LOGGER.info("Initializing Iron & Wyrm (0.6.1-alpha: Stage 6 Audit Fixes & Hardening)");
 
         ModConfig.load();
         GeckoLib.initialize();

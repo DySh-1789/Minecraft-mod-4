@@ -282,7 +282,7 @@ def build_all_nbts():
         b.set(wx, FLOOR_Y + 2, 2, "minecraft:glass_pane")
         b.set(wx, FLOOR_Y + 2, 9, "minecraft:glass_pane")
     b.pitched_roof(1, 1, 11, 10, FLOOR_Y + 5, "minecraft:spruce_planks", "minecraft:cobblestone")
-    b.set(6, FLOOR_Y + 4, 5, "minecraft:lantern", {"hanging": "true"})
+    b.set(6, FLOOR_Y + 3, 5, "minecraft:lantern", {"hanging": "true"})
     b.chest(3, FLOOR_Y + 1, 3, "human_village", "south")
     b.set(9, FLOOR_Y + 1, 3, "minecraft:crafting_table")
     b.spawn(6, FLOOR_Y + 1, 6, "human_citizen")
@@ -345,7 +345,7 @@ def build_all_nbts():
     b.set(8, FLOOR_Y + 2, 9, "minecraft:cyan_stained_glass_pane")
     b.pitched_roof(1, 1, 11, 10, FLOOR_Y + 5, "minecraft:prismarine_bricks", "minecraft:sea_lantern")
     b.chest(3, FLOOR_Y + 1, 3, "elven_village", "south")
-    b.set(6, FLOOR_Y + 4, 5, "minecraft:soul_lantern", {"hanging": "true"})
+    b.set(6, FLOOR_Y + 3, 5, "minecraft:soul_lantern", {"hanging": "true"})
     b.spawn(6, FLOOR_Y + 1, 6, "elf_citizen")
     b.jigsaw(6, FLOOR_Y, 12, "south_up", "elf_v_street", "elf_v_street", "minecraft:empty", "minecraft:smooth_quartz")
     b.save("elven_village/pavilion.nbt")
@@ -391,12 +391,12 @@ def build_all_nbts():
     b.jigsaw(16, FLOOR_Y, 8, "east_up", "orc_c_street", "orc_c_street", "orc_camp/buildings", "minecraft:polished_blackstone_bricks")
     b.save("orc_camp/center.nbt")
 
-    b = StructBuilder(13, 11, 13)
+    b = StructBuilder(13, 13, 13)
     b.foundation("minecraft:cobbled_deepslate", f"{MOD_ID}:volcanic_ash_block")
     b.fill(5, FLOOR_Y, 9, 7, FLOOR_Y, 12, "minecraft:polished_blackstone_bricks")
-    b.hollow_box(2, FLOOR_Y, 2, 10, FLOOR_Y + 3, 9, "minecraft:red_wool", f"{MOD_ID}:charred_log", "minecraft:deepslate_tiles", "minecraft:brown_wool")
+    b.hollow_box(2, FLOOR_Y, 2, 10, FLOOR_Y + 4, 9, "minecraft:red_wool", f"{MOD_ID}:charred_log", "minecraft:deepslate_tiles", "minecraft:brown_wool")
     b.fill(5, FLOOR_Y + 1, 9, 7, FLOOR_Y + 2, 9, "minecraft:air")
-    b.pitched_roof(2, 2, 10, 9, FLOOR_Y + 4, "minecraft:red_wool", "minecraft:brown_wool")
+    b.pitched_roof(2, 2, 10, 9, FLOOR_Y + 5, "minecraft:red_wool", "minecraft:brown_wool")
     b.chest(3, FLOOR_Y + 1, 3, "orc_camp", "south")
     b.spawn(5, FLOOR_Y + 1, 5, "orc_grunt")
     b.spawn(8, FLOOR_Y + 1, 5, "orc_berserker")
@@ -440,7 +440,7 @@ def build_all_nbts():
     b.set(6, FLOOR_Y + 1, 6, f"{MOD_ID}:gunsmith_bench")
     b.chest(9, FLOOR_Y + 1, 6, "castle_vault", "south")
     b.set(12, FLOOR_Y + 1, 6, "minecraft:gold_block")
-    b.set(9, FLOOR_Y + 8, 9, "minecraft:lantern", {"hanging": "true"})
+    b.set(9, FLOOR_Y + 9, 9, "minecraft:lantern", {"hanging": "true"})
     b.spawn(7, FLOOR_Y + 1, 10, "human_guard")
     b.spawn(11, FLOOR_Y + 1, 10, "human_guard")
     b.spawn(9, FLOOR_Y + 1, 8, "human_gunsmith")
@@ -488,7 +488,7 @@ def build_all_nbts():
     b.chest(9, FLOOR_Y + 1, 4, "castle_vault", "south")
     b.set(6, FLOOR_Y + 1, 6, "minecraft:lava")
     b.set(12, FLOOR_Y + 1, 6, "minecraft:lava")
-    b.spawn(9, FLOOR_Y + 2, 8, "orc_warlord")
+    b.spawn(9, FLOOR_Y + 1, 8, "orc_warlord")
     b.spawn(6, FLOOR_Y + 1, 11, "orc_shaman")
     b.spawn(12, FLOOR_Y + 1, 11, "orc_grunt")
     b.spawn(9, FLOOR_Y + 1, 13, "orc_grunt")
@@ -771,7 +771,7 @@ def build_all_nbts():
             b.fill(sx, FLOOR_Y + 1, sz, sx, FLOOR_Y + 7, sz, spire_block)
             b.set(sx, FLOOR_Y + 8, sz, "minecraft:lightning_rod" if elem == "storm" else vein_block)
         b.chest(9, FLOOR_Y + 1, 6, "dragon_hoard", "south")
-        b.spawn(9, FLOOR_Y + 2, 9, dragon_entity)
+        b.spawn(9, FLOOR_Y + 1, 9, dragon_entity)
         b.save(f"poi/dragon_lair_{elem}.nbt")
 
 
@@ -850,11 +850,6 @@ def write_all_jsons():
         "poi/dragon_lair_fire": [pool_element("poi/dragon_lair_fire", 1)],
         "poi/dragon_lair_ice": [pool_element("poi/dragon_lair_ice", 1)],
         "poi/dragon_lair_storm": [pool_element("poi/dragon_lair_storm", 1)],
-        "poi/dragon_lair": [
-            pool_element("poi/dragon_lair_fire", 2),
-            pool_element("poi/dragon_lair_ice", 2),
-            pool_element("poi/dragon_lair_storm", 1),
-        ],
     }
     for name, elements in pools.items():
         write_json(ROOT / f"worldgen/template_pool/{name}.json", {
@@ -868,6 +863,9 @@ def write_all_jsons():
         "elven_settlements": [f"{MOD_ID}:elven_silverwood"],
         "orcish_settlements": [f"{MOD_ID}:orcish_badlands"],
         "dragon_structures": [f"{MOD_ID}:dragon_peaks", f"{MOD_ID}:frostwyrm_tundra"],
+        "dragon_lair_fire": [f"{MOD_ID}:dragon_peaks"],
+        "dragon_lair_ice": [f"{MOD_ID}:frostwyrm_tundra"],
+        "dragon_lair_storm": [f"{MOD_ID}:dragon_peaks", f"{MOD_ID}:arcane_highlands"],
         "blueprint_obelisks": [
             f"{MOD_ID}:frontier_plains",
             f"{MOD_ID}:elven_silverwood",
@@ -892,14 +890,16 @@ def write_all_jsons():
         # Castles
         ("royal_castle", "human_settlements", "royal_castle/start", 5, "beard_box", 80, 6, 28, True),
         ("orcish_black_citadel", "orcish_settlements", "orc_citadel/start", 5, "beard_box", 80, 6, 28, True),
-        ("dragon_bastion", "dragon_structures", "dragon_bastion/start", 5, "beard_box", 80, 8, 24, False),
+        ("dragon_bastion", "dragon_structures", "dragon_bastion/start", 5, "beard_box", 80, 8, 24, True),
         # Cities
         ("fort_valor", "human_settlements", "fort_valor/start", 6, "beard_box", 96, 8, 34, True),
         ("silverspire", "elven_settlements", "silverspire/start", 6, "beard_box", 96, 8, 34, True),
         ("orcish_war_city", "orcish_settlements", "orc_war_city/start", 6, "beard_box", 96, 8, 34, True),
-        # POIs
+        # POIs (biome-locked dragon lairs)
         ("blueprint_obelisk", "blueprint_obelisks", "poi/blueprint_obelisk", 1, "beard_box", 48, 10, 12, True),
-        ("dragon_lair", "dragon_structures", "poi/dragon_lair", 1, "beard_box", 48, 12, 12, False),
+        ("dragon_lair_fire", "dragon_lair_fire", "poi/dragon_lair_fire", 1, "beard_box", 48, 12, 12, True),
+        ("dragon_lair_ice", "dragon_lair_ice", "poi/dragon_lair_ice", 1, "beard_box", 48, 12, 12, True),
+        ("dragon_lair_storm", "dragon_lair_storm", "poi/dragon_lair_storm", 1, "beard_box", 48, 12, 12, True),
     ]
     for sname, btag, pool, size, adapt, max_dist, slope, radius, avoid_fluids in structures:
         write_json(ROOT / f"worldgen/structure/{sname}.json", {
@@ -918,39 +918,47 @@ def write_all_jsons():
             "avoid_fluids": avoid_fluids,
         })
 
-    # Structure Sets (unique salts, well-balanced spacing/separation)
+    # Structure Sets (unique salts + exclusion_zone to prevent overlapping settlements)
     structure_sets = {
-        "villages": (28, 12, 19401001, [
+        "villages": (28, 12, 19401001, (f"{MOD_ID}:cities", 10), [
             ("human_frontier_village", 1),
             ("elven_forest_village", 1),
             ("orcish_war_camp", 1),
         ]),
-        "castles": (44, 18, 19401002, [
+        "castles": (44, 18, 19401002, (f"{MOD_ID}:cities", 10), [
             ("royal_castle", 1),
             ("orcish_black_citadel", 1),
             ("dragon_bastion", 1),
         ]),
-        "cities": (64, 24, 19401003, [
+        "cities": (64, 24, 19401003, None, [
             ("fort_valor", 1),
             ("silverspire", 1),
             ("orcish_war_city", 1),
         ]),
-        "blueprint_obelisks": (32, 12, 19401004, [
+        "blueprint_obelisks": (32, 12, 19401004, (f"{MOD_ID}:cities", 8), [
             ("blueprint_obelisk", 1),
         ]),
-        "dragon_lairs": (36, 14, 19401005, [
-            ("dragon_lair", 1),
+        "dragon_lairs": (36, 14, 19401005, (f"{MOD_ID}:castles", 6), [
+            ("dragon_lair_fire", 2),
+            ("dragon_lair_ice", 2),
+            ("dragon_lair_storm", 1),
         ]),
     }
-    for set_name, (spacing, separation, salt, entries) in structure_sets.items():
+    for set_name, (spacing, separation, salt, exclusion, entries) in structure_sets.items():
+        placement = {
+            "type": "minecraft:random_spread",
+            "spacing": spacing,
+            "separation": separation,
+            "salt": salt,
+        }
+        if exclusion is not None:
+            placement["exclusion_zone"] = {
+                "other_set": exclusion[0],
+                "chunk_count": exclusion[1],
+            }
         write_json(ROOT / f"worldgen/structure_set/{set_name}.json", {
             "structures": [{"structure": f"{MOD_ID}:{s}", "weight": w} for s, w in entries],
-            "placement": {
-                "type": "minecraft:random_spread",
-                "spacing": spacing,
-                "separation": separation,
-                "salt": salt,
-            },
+            "placement": placement,
         })
 
     # Chest loot tables
@@ -959,7 +967,10 @@ def write_all_jsons():
             "type": "minecraft:item",
             "name": name,
             "weight": weight,
-            "functions": [{"function": "minecraft:set_count", "count": {"min": mn, "max": mx}}],
+            "functions": [{
+                "function": "minecraft:set_count",
+                "count": {"type": "minecraft:uniform", "min": mn, "max": mx},
+            }],
         }
 
     loot_tables = {
@@ -1021,7 +1032,7 @@ def write_all_jsons():
         write_json(ROOT / f"loot_tables/chests/{lkey}.json", {
             "type": "minecraft:chest",
             "pools": [{
-                "rolls": {"min": min_r, "max": max_r},
+                "rolls": {"type": "minecraft:uniform", "min": min_r, "max": max_r},
                 "entries": entries,
             }],
         })

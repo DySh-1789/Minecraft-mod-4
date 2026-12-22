@@ -140,7 +140,9 @@ public final class ModEntitySpawns {
         BlockPos pos,
         Random random
     ) {
-        return world.isSkyVisible(pos) && hasVerticalAirClearance(world, pos, 2)
+        return world.getLightLevel(LightType.BLOCK, pos) <= 7
+            && world.isSkyVisible(pos)
+            && hasVerticalAirClearance(world, pos, 2)
             && MobEntity.canMobSpawn(type, world, reason, pos, random);
     }
 

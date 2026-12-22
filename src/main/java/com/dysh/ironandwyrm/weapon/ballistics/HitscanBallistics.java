@@ -66,6 +66,10 @@ public final class HitscanBallistics {
     }
 
     public static ShotResult fire(ServerWorld world, ShotRequest req) {
+        if (!Double.isFinite(req.origin().x) || !Double.isFinite(req.origin().y) || !Double.isFinite(req.origin().z)
+            || !Double.isFinite(req.maxRange()) || req.maxRange() <= 0.0) {
+            return new ShotResult(false, false, req.origin());
+        }
         double lenSq = req.direction().lengthSquared();
         if (!Double.isFinite(lenSq) || lenSq < 1e-10) {
             return new ShotResult(false, false, req.origin());

@@ -128,8 +128,17 @@ public class TerracedJigsawStructure extends Structure {
             if (sy < MIN_SAFE_SURFACE_Y) {
                 return false;
             }
+        }
 
-            if (this.avoidFluids) {
+        if (!isSlopeAcceptable(heights, this.maxAllowedSlope)) {
+            return false;
+        }
+
+        if (this.avoidFluids) {
+            for (int i = 0; i < offsetsX.length; i++) {
+                int sx = centerPos.getX() + offsetsX[i];
+                int sz = centerPos.getZ() + offsetsZ[i];
+                int sy = heights[i];
                 VerticalBlockSample column = generator.getColumnSample(sx, sz, world, noiseConfig);
                 BlockState atSurface = column.getState(sy);
                 BlockState belowSurface = column.getState(Math.max(world.getBottomY(), sy - 1));
@@ -139,14 +148,14 @@ public class TerracedJigsawStructure extends Structure {
             }
         }
 
-        return isSlopeAcceptable(heights, this.maxAllowedSlope);
+        return true;
     }
 
     @Override
     protected Optional<StructurePosition> getStructurePosition(Context context) {
         ChunkPos chunkPos = context.chunkPos();
         int startY = this.startHeight.get(context.random(), new net.minecraft.world.gen.HeightContext(context.chunkGenerator(), context.world()));
-        BlockPos startPos = new BlockPos(chunkPos.getStartX(), startY, chunkPos.getStartZ());
+        BlockPos startPos = new BlockPos(chunkPos.getCenterX(), startY, chunkPos.getCenterZ());
 
         if (!isSuitableTerrain(context, startPos)) {
             return Optional.empty();

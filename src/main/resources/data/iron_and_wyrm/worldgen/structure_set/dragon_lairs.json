@@ -1,7 +1,15 @@
 {
   "structures": [
     {
-      "structure": "iron_and_wyrm:dragon_lair",
+      "structure": "iron_and_wyrm:dragon_lair_fire",
+      "weight": 2
+    },
+    {
+      "structure": "iron_and_wyrm:dragon_lair_ice",
+      "weight": 2
+    },
+    {
+      "structure": "iron_and_wyrm:dragon_lair_storm",
       "weight": 1
     }
   ],
@@ -9,6 +17,10 @@
     "type": "minecraft:random_spread",
     "spacing": 36,
     "separation": 14,
-    "salt": 19401005
+    "salt": 19401005,
+    "exclusion_zone": {
+      "other_set": "iron_and_wyrm:castles",
+      "chunk_count": 6
+    }
   }
 }

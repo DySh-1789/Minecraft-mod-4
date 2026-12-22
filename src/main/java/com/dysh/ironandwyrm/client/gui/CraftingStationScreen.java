@@ -133,7 +133,7 @@ public class CraftingStationScreen extends HandledScreen<CraftingStationScreenHa
             context.fill(listX, rowY, listX + 112, rowY + 18, bg);
             context.drawBorder(listX, rowY, 112, 18, border);
 
-            ItemStack icon = recipeIcons.get(i);
+            ItemStack icon = i < recipeIcons.size() ? recipeIcons.get(i) : ItemStack.EMPTY;
             context.drawItem(icon, listX + 1, rowY + 1);
             String name = this.textRenderer.trimToWidth(icon.getName().getString(), 86);
             context.drawTextWithShadow(this.textRenderer, name, listX + 20, rowY + 5, unlocked ? 0xFFE8ECF5 : 0xFF9E7B7B);

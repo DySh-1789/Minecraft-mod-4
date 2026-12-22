@@ -1,7 +1,6 @@
 package com.dysh.ironandwyrm.entity.npc;
 
 import com.dysh.ironandwyrm.faction.FactionId;
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.entity.attribute.DefaultAttributeContainer;

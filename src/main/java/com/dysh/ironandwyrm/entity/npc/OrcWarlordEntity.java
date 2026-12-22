@@ -104,6 +104,11 @@ public class OrcWarlordEntity extends AbstractFactionNpcEntity {
     }
 
     @Override
+    public boolean cannotDespawn() {
+        return true;
+    }
+
+    @Override
     public void writeCustomDataToNbt(NbtCompound nbt) {
         super.writeCustomDataToNbt(nbt);
         nbt.putInt("RallyCooldown", rallyCooldown);
@@ -112,8 +117,8 @@ public class OrcWarlordEntity extends AbstractFactionNpcEntity {
     @Override
     public void readCustomDataFromNbt(NbtCompound nbt) {
         super.readCustomDataFromNbt(nbt);
-        if (nbt.contains("RallyCooldown")) {
-            this.rallyCooldown = nbt.getInt("RallyCooldown");
+        if (nbt.contains("RallyCooldown", net.minecraft.nbt.NbtElement.INT_TYPE)) {
+            this.rallyCooldown = Math.max(0, Math.min(600, nbt.getInt("RallyCooldown")));
         }
     }
 }

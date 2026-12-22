@@ -78,19 +78,20 @@ public class FactionBoltEntity extends ThrownEntity {
     @Override
     protected void readCustomDataFromNbt(NbtCompound nbt) {
         super.readCustomDataFromNbt(nbt);
-        if (nbt.contains("BoltKind")) {
-            this.dataTracker.set(KIND, nbt.getByte("BoltKind"));
+        if (nbt.contains("BoltKind", net.minecraft.nbt.NbtElement.BYTE_TYPE)) {
+            byte k = nbt.getByte("BoltKind");
+            this.dataTracker.set(KIND, (k == KIND_ARCANE || k == KIND_SHAMAN_HEX) ? k : KIND_ARCANE);
         }
-        if (nbt.contains("BoltDamage")) {
+        if (nbt.contains("BoltDamage", net.minecraft.nbt.NbtElement.FLOAT_TYPE)) {
             float d = nbt.getFloat("BoltDamage");
             if (Float.isFinite(d) && d >= 0.0f) {
-                this.damage = d;
+                this.damage = Math.min(200.0f, d);
             }
         }
-        if (nbt.contains("BoltAge")) {
+        if (nbt.contains("BoltAge", net.minecraft.nbt.NbtElement.INT_TYPE)) {
             this.age = Math.max(0, nbt.getInt("BoltAge"));
         }
-        if (nbt.contains("BoltFaction")) {
+        if (nbt.contains("BoltFaction", net.minecraft.nbt.NbtElement.STRING_TYPE)) {
             this.shooterFaction = FactionId.fromId(nbt.getString("BoltFaction"));
         }
     }

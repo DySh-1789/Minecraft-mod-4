@@ -225,5 +225,7 @@
   "structure.iron_and_wyrm.silverspire": "Сильверспайр",
   "structure.iron_and_wyrm.orcish_war_city": "Орочий Военный Город",
   "structure.iron_and_wyrm.blueprint_obelisk": "Обелиск Чертежей",
-  "structure.iron_and_wyrm.dragon_lair": "Логово Дракона"
+  "structure.iron_and_wyrm.dragon_lair_fire": "Логово Огненного Дракона",
+  "structure.iron_and_wyrm.dragon_lair_ice": "Логово Ледяного Дракона",
+  "structure.iron_and_wyrm.dragon_lair_storm": "Логово Грозового Дракона"
 }

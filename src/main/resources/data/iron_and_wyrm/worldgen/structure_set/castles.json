@@ -17,6 +17,10 @@
     "type": "minecraft:random_spread",
     "spacing": 44,
     "separation": 18,
-    "salt": 19401002
+    "salt": 19401002,
+    "exclusion_zone": {
+      "other_set": "iron_and_wyrm:cities",
+      "chunk_count": 10
+    }
   }
 }

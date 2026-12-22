@@ -59,12 +59,19 @@ public abstract class AbstractTraderNpcEntity extends AbstractFactionNpcEntity i
             this.offers = new TradeOfferList();
             populateOffers(this.offers, 1.0f);
             this.lastRestockTick = now;
-        } else if (this.lastRestockTick != Long.MIN_VALUE && now >= this.lastRestockTick && now - this.lastRestockTick >= RESTOCK_INTERVAL_TICKS) {
+        } else if (now < this.lastRestockTick) {
+            this.lastRestockTick = now;
+        } else if (this.lastRestockTick != Long.MIN_VALUE && now - this.lastRestockTick >= RESTOCK_INTERVAL_TICKS) {
             for (TradeOffer offer : this.offers) {
                 offer.resetUses();
             }
             this.lastRestockTick = now;
         }
+    }
+
+    @Override
+    public boolean cannotDespawn() {
+        return true;
     }
 
     private void applyRankPricing(TradeOfferList list, FactionRank rank) {
@@ -125,10 +132,14 @@ public abstract class AbstractTraderNpcEntity extends AbstractFactionNpcEntity i
     @Override
     public void readCustomDataFromNbt(NbtCompound nbt) {
         super.readCustomDataFromNbt(nbt);
-        if (nbt.contains("Offers", 10)) {
-            this.offers = new TradeOfferList(nbt.getCompound("Offers"));
+        if (nbt.contains("Offers", net.minecraft.nbt.NbtElement.COMPOUND_TYPE)) {
+            try {
+                this.offers = new TradeOfferList(nbt.getCompound("Offers"));
+            } catch (RuntimeException ex) {
+                this.offers = null;
+            }
         }
-        if (nbt.contains("LastRestockTick")) {
+        if (nbt.contains("LastRestockTick", net.minecraft.nbt.NbtElement.LONG_TYPE)) {
             this.lastRestockTick = nbt.getLong("LastRestockTick");
         }
     }

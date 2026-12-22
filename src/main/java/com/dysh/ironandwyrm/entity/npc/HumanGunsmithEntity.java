@@ -50,6 +50,7 @@ public class HumanGunsmithEntity extends AbstractTraderNpcEntity {
     @Override
     public net.minecraft.util.ActionResult interactMob(net.minecraft.entity.player.PlayerEntity player, net.minecraft.util.Hand hand) {
         if (!this.getWorld().isClient && hand == net.minecraft.util.Hand.MAIN_HAND && !player.isSneaking()
+            && this.getCustomer() == null
             && player instanceof ServerPlayerEntity sp
             && com.dysh.ironandwyrm.faction.FactionDiplomacy.canTradeWithRank(
                 com.dysh.ironandwyrm.faction.FactionManager.getRank(sp, getFaction()))) {

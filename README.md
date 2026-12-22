@@ -2,13 +2,13 @@
 
 **Iron & Wyrm** — масштабный мод для Minecraft 1.20.4 (Fabric), построенный вокруг контраста *ARK: Survival Evolved*, перенесённого в высокое фэнтези: **прогрессия от чёрного пороха и индустриального огнестрела к аркан-технологиям против драконов, мифических чудовищ и фэнтезийных фракций (Эльфы, Орки, Люди)**.
 
-## Текущий статус: Этап 6 (`0.6.0-alpha` — рельефоустойчивые Jigsaw-структуры, поселения, замки, города, обелиски и логова драконов)
+## Текущий статус: Этап 6.1 (`0.6.1-alpha` — исправления по аудиту `0.6.0-alpha` и `0.5.1-alpha`)
 
-### Реализовано в Этапе 6 (Структуры и поселения)
-- Кастомный тип структуры `TerracedJigsawStructure` (`iron_and_wyrm:terraced_jigsaw`): 9-точечная проверка перепада высот (`slope`), защита от океанов/лавы, `beard_box` / `beard_thin`, глубина `size <= 6`.
-- `FactionNpcStructureProcessor` (`iron_and_wyrm:faction_npc_spawn`): спавн персистентных NPC, големов, виверн и драконов из `DATA`-блоков (`iron_and_wyrm:spawn/<entity_id>`) без запечённых сущностей в `.nbt`.
-- Программный генератор [tools/generate_structures.py](file:///home/antigravity/DySh-1789/Minecraft-mod-4/tools/generate_structures.py): `36` gzipped `.nbt` (`DataVersion: 3700`, 4-блоковые фундаменты, `entities: []`), `11` структур (3 деревни, 3 замка, 3 города с полными стенами, Обелиск Чертежей, Логова Драконов) и `6` таблиц лута.
-- Модульный валидатор `StructureNbtValidationTest` (проверяет `.nbt`, фундаменты, `DATA`-маркеры, лут и перекрёстные ссылки worldgen JSON).
+### Реализовано в Этапе 6 и 6.1 (Структуры и поселения)
+- Кастомный тип структуры `TerracedJigsawStructure` (`iron_and_wyrm:terraced_jigsaw`): 9-точечная проверка перепада высот (`slope`) от центра чанка, ленивый `getColumnSample` для защиты от воды/лавы, `beard_box` / `beard_thin`, `exclusion_zone` в `structure_set`.
+- `FactionNpcStructureProcessor` (`iron_and_wyrm:faction_npc_spawn`): спавн персистентных NPC, големов, виверн и драконов (`setHomePos`) из `DATA`-блоков (`iron_and_wyrm:spawn/<entity_id>`) с безопасным расчётом `LocalDifficulty` и без запечённых сущностей в `.nbt`.
+- Программный генератор [tools/generate_structures.py](file:///home/antigravity/DySh-1789/Minecraft-mod-4/tools/generate_structures.py): `36` gzipped `.nbt` (`DataVersion: 3700`, 4-блоковые фундаменты, `entities: []`), `13` структур (3 деревни, 3 замка, 3 города с полными стенами, Обелиск Чертежей, 3 биомных Логова Драконов) и `6` таблиц лута с явным `minecraft:uniform`.
+- Расширенный валидатор `StructureNbtValidationTest` (границы, палитра, клиренс под `DATA`-маркерами, поддержка фонарей, `jigsaw`-пулы, содержимое `loot_tables`, `exclusion_zone` и ссылки worldgen JSON).
 
 ### Реализовано в Этапе 1 (Ядро, Прогрессия, Ресурсы и Станции)
 - Gradle Java 17 Toolchain (компиляция и `JavaExec`), Fabric API `0.97.3+1.20.4`, GeckoLib `4.4.4`, TerraBlender `3.3.0.12`.
