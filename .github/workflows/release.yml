@@ -1,0 +1,84 @@
+name: Build & Attach Release JAR
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: 'Release tag to attach the built JAR to (e.g. v0.6.1-alpha). Defaults to v<mod_version>.'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release-jar:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x gradlew
+
+      - name: Build and test mod
+        run: ./gradlew build --no-daemon
+
+      - name: Locate remapped JAR and compute SHA-256
+        id: jar
+        shell: bash
+        run: |
+          set -euo pipefail
+          JAR_PATH="$(find build/libs -maxdepth 1 -name 'iron_and_wyrm-*.jar' ! -name '*-sources.jar' ! -name '*-dev.jar' | sort | head -n 1)"
+          if [ -z "$JAR_PATH" ]; then
+            echo "Remapped mod JAR not found in build/libs" >&2
+            exit 1
+          fi
+          SHA256="$(sha256sum "$JAR_PATH" | awk '{print $1}')"
+          MOD_VERSION="$(grep '^mod_version=' gradle.properties | cut -d'=' -f2 | tr -d '[:space:]')"
+          if [ -n "${{ inputs.tag_name }}" ]; then
+            TAG="${{ inputs.tag_name }}"
+          elif [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="v${MOD_VERSION}"
+          fi
+          echo "path=$JAR_PATH" >> "$GITHUB_OUTPUT"
+          echo "name=$(basename "$JAR_PATH")" >> "$GITHUB_OUTPUT"
+          echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Found $JAR_PATH (SHA-256: $SHA256) for release tag $TAG"
+
+      - name: Attach JAR to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.jar.outputs.tag }}
+          JAR_PATH: ${{ steps.jar.outputs.path }}
+          JAR_NAME: ${{ steps.jar.outputs.name }}
+          SHA256: ${{ steps.jar.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$JAR_PATH" --clobber
+          else
+            gh release create "$TAG" "$JAR_PATH" \
+              --target "$GITHUB_SHA" \
+              --title "Iron & Wyrm ${TAG#v}" \
+              --prerelease \
+              --notes "Automated JDK 17 build for \`${JAR_NAME}\`.
+
+          - **SHA-256**: \`${SHA256}\`
+          - **Commit**: \`${GITHUB_SHA}\`"
+          fi
+          echo "Uploaded ${JAR_NAME} to release ${TAG}"
