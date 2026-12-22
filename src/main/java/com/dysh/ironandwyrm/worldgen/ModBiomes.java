@@ -233,8 +233,8 @@ public final class ModBiomes {
         gen.feature(GenerationStep.Feature.UNDERGROUND_ORES, ModPlacedFeatures.SALTPETER_ORE_RICH);
         DefaultBiomeFeatures.addPlainsTallGrass(gen);
         DefaultBiomeFeatures.addPlainsFeatures(gen);
-        DefaultBiomeFeatures.addDefaultGrass(gen);
         DefaultBiomeFeatures.addDefaultFlowers(gen);
+        DefaultBiomeFeatures.addDefaultGrass(gen);
 
         SpawnSettings.Builder spawns = baseSpawns(true);
         spawns.spawn(SpawnGroup.CREATURE, new SpawnSettings.SpawnEntry(EntityType.HORSE, 6, 2, 5));
