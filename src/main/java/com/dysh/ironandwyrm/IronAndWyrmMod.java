@@ -24,7 +24,7 @@ public class IronAndWyrmMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        LOGGER.info("Initializing Iron & Wyrm (Stage 1: Core, Resources, Engrams & Stations)");
+        LOGGER.info("Initializing Iron & Wyrm (Stage 2: Firearms, Hybrid Ballistics, Turret & Armor)");
 
         ModConfig.load();
         GeckoLib.initialize();
@@ -34,6 +34,7 @@ public class IronAndWyrmMod implements ModInitializer {
         ModItems.register();
         ModItemGroups.register();
         ModBlockEntities.register();
+        com.dysh.ironandwyrm.registry.ModEntities.register();
         ModScreenHandlers.register();
 
         EngramRegistry.register();

@@ -181,6 +181,113 @@ public final class StationRecipeManager {
             ),
             modId("arcane_core"), 1
         ));
+
+        // === STAGE 2: GUNSMITH BENCH AMMO & TIER 1-2 WEAPONS ===
+        add(new StationRecipe(modId("ammo_lead_ball"), StationType.GUNSMITH_BENCH, EngramRegistry.BLACKPOWDER_BASICS, 0,
+            List.of(new StationRecipe.IngredientEntry(mcId("iron_nugget"), 4), new StationRecipe.IngredientEntry(mcId("gunpowder"), 2)),
+            modId("lead_ball"), 12));
+        add(new StationRecipe(modId("ammo_buckshot"), StationType.GUNSMITH_BENCH, EngramRegistry.BLACKPOWDER_BASICS, 0,
+            List.of(new StationRecipe.IngredientEntry(mcId("iron_nugget"), 6), new StationRecipe.IngredientEntry(mcId("gunpowder"), 2)),
+            modId("buckshot"), 8));
+        add(new StationRecipe(modId("ammo_44"), StationType.GUNSMITH_BENCH, EngramRegistry.BRASS_CASINGS, 0,
+            List.of(new StationRecipe.IngredientEntry(modId("brass_casing"), 4), new StationRecipe.IngredientEntry(mcId("iron_nugget"), 4), new StationRecipe.IngredientEntry(mcId("gunpowder"), 2)),
+            modId("ammo_44"), 12));
+        add(new StationRecipe(modId("ammo_762"), StationType.GUNSMITH_BENCH, EngramRegistry.SMOKELESS_CHEMISTRY, 0,
+            List.of(new StationRecipe.IngredientEntry(modId("brass_casing"), 4), new StationRecipe.IngredientEntry(mcId("iron_ingot"), 1), new StationRecipe.IngredientEntry(modId("smokeless_powder"), 1)),
+            modId("ammo_762"), 10));
+        add(new StationRecipe(modId("ammo_12ga"), StationType.GUNSMITH_BENCH, EngramRegistry.SMOKELESS_CHEMISTRY, 0,
+            List.of(new StationRecipe.IngredientEntry(modId("brass_casing"), 4), new StationRecipe.IngredientEntry(mcId("iron_nugget"), 8), new StationRecipe.IngredientEntry(modId("smokeless_powder"), 1)),
+            modId("ammo_12ga"), 8));
+        add(new StationRecipe(modId("craft_dynamite"), StationType.GUNSMITH_BENCH, EngramRegistry.SMOKELESS_CHEMISTRY, 0,
+            List.of(new StationRecipe.IngredientEntry(mcId("paper"), 2), new StationRecipe.IngredientEntry(mcId("gunpowder"), 3), new StationRecipe.IngredientEntry(mcId("string"), 1)),
+            modId("dynamite"), 2));
+
+        add(new StationRecipe(modId("craft_flintlock_pistol"), StationType.GUNSMITH_BENCH, EngramRegistry.FLINTLOCK_WEAPONS, 0,
+            List.of(new StationRecipe.IngredientEntry(mcId("iron_ingot"), 3), new StationRecipe.IngredientEntry(mcId("oak_planks"), 2), new StationRecipe.IngredientEntry(mcId("flint"), 1)),
+            modId("flintlock_pistol"), 1));
+        add(new StationRecipe(modId("craft_musket"), StationType.GUNSMITH_BENCH, EngramRegistry.FLINTLOCK_WEAPONS, 0,
+            List.of(new StationRecipe.IngredientEntry(mcId("iron_ingot"), 5), new StationRecipe.IngredientEntry(mcId("oak_planks"), 4), new StationRecipe.IngredientEntry(mcId("flint"), 1)),
+            modId("musket"), 1));
+        add(new StationRecipe(modId("craft_blunderbuss"), StationType.GUNSMITH_BENCH, EngramRegistry.FLINTLOCK_WEAPONS, 0,
+            List.of(new StationRecipe.IngredientEntry(mcId("iron_ingot"), 4), new StationRecipe.IngredientEntry(mcId("copper_ingot"), 2), new StationRecipe.IngredientEntry(mcId("oak_planks"), 3)),
+            modId("blunderbuss"), 1));
+
+        add(new StationRecipe(modId("craft_revolver"), StationType.GUNSMITH_BENCH, EngramRegistry.INDUSTRIAL_FIREARMS, 0,
+            List.of(new StationRecipe.IngredientEntry(modId("steel_barrel"), 1), new StationRecipe.IngredientEntry(mcId("iron_ingot"), 4), new StationRecipe.IngredientEntry(modId("brass_casing"), 6)),
+            modId("revolver"), 1));
+        add(new StationRecipe(modId("craft_bolt_rifle"), StationType.GUNSMITH_BENCH, EngramRegistry.INDUSTRIAL_FIREARMS, 0,
+            List.of(new StationRecipe.IngredientEntry(modId("steel_barrel"), 2), new StationRecipe.IngredientEntry(mcId("iron_ingot"), 5), new StationRecipe.IngredientEntry(mcId("oak_planks"), 4)),
+            modId("bolt_rifle"), 1));
+        add(new StationRecipe(modId("craft_pump_shotgun"), StationType.GUNSMITH_BENCH, EngramRegistry.INDUSTRIAL_FIREARMS, 0,
+            List.of(new StationRecipe.IngredientEntry(modId("steel_barrel"), 2), new StationRecipe.IngredientEntry(mcId("iron_ingot"), 4), new StationRecipe.IngredientEntry(mcId("oak_planks"), 3)),
+            modId("pump_shotgun"), 1));
+
+        // === STAGE 2: FABRICATOR TIER 3 AMMO, WEAPONS, TURRET & ARMOR ===
+        add(new StationRecipe(modId("ammo_9mm"), StationType.FABRICATOR, EngramRegistry.TACTICAL_ARSENAL, 20,
+            List.of(new StationRecipe.IngredientEntry(modId("brass_casing"), 6), new StationRecipe.IngredientEntry(modId("smokeless_powder"), 2), new StationRecipe.IngredientEntry(mcId("iron_nugget"), 6)),
+            modId("ammo_9mm"), 24));
+        add(new StationRecipe(modId("ammo_556"), StationType.FABRICATOR, EngramRegistry.TACTICAL_ARSENAL, 30,
+            List.of(new StationRecipe.IngredientEntry(modId("brass_casing"), 8), new StationRecipe.IngredientEntry(modId("smokeless_powder"), 3), new StationRecipe.IngredientEntry(mcId("iron_ingot"), 2)),
+            modId("ammo_556"), 30));
+        add(new StationRecipe(modId("ammo_50_mythril"), StationType.FABRICATOR, EngramRegistry.TACTICAL_ARSENAL, 50,
+            List.of(new StationRecipe.IngredientEntry(modId("brass_casing"), 4), new StationRecipe.IngredientEntry(modId("mythril_ingot"), 1), new StationRecipe.IngredientEntry(modId("smokeless_powder"), 2)),
+            modId("ammo_50_mythril"), 10));
+        add(new StationRecipe(modId("ammo_rocket"), StationType.FABRICATOR, EngramRegistry.HEAVY_ORDNANCE, 60,
+            List.of(new StationRecipe.IngredientEntry(modId("tungsten_ingot"), 2), new StationRecipe.IngredientEntry(mcId("tnt"), 1), new StationRecipe.IngredientEntry(modId("smokeless_powder"), 4)),
+            modId("rocket_ammo"), 2));
+
+        add(new StationRecipe(modId("craft_tactical_pistol"), StationType.FABRICATOR, EngramRegistry.TACTICAL_ARSENAL, 80,
+            List.of(new StationRecipe.IngredientEntry(modId("gun_receiver"), 1), new StationRecipe.IngredientEntry(modId("steel_barrel"), 1), new StationRecipe.IngredientEntry(modId("polymer"), 2)),
+            modId("tactical_pistol"), 1));
+        add(new StationRecipe(modId("craft_assault_rifle"), StationType.FABRICATOR, EngramRegistry.TACTICAL_ARSENAL, 120,
+            List.of(new StationRecipe.IngredientEntry(modId("gun_receiver"), 1), new StationRecipe.IngredientEntry(modId("steel_barrel"), 2), new StationRecipe.IngredientEntry(modId("polymer"), 4), new StationRecipe.IngredientEntry(modId("tungsten_ingot"), 2)),
+            modId("assault_rifle"), 1));
+        add(new StationRecipe(modId("craft_sniper_rifle"), StationType.FABRICATOR, EngramRegistry.TACTICAL_ARSENAL, 160,
+            List.of(new StationRecipe.IngredientEntry(modId("gun_receiver"), 1), new StationRecipe.IngredientEntry(modId("steel_barrel"), 3), new StationRecipe.IngredientEntry(modId("advanced_optics"), 1), new StationRecipe.IngredientEntry(modId("tungsten_ingot"), 4)),
+            modId("sniper_rifle"), 1));
+        add(new StationRecipe(modId("craft_lmg"), StationType.FABRICATOR, EngramRegistry.TACTICAL_ARSENAL, 180,
+            List.of(new StationRecipe.IngredientEntry(modId("gun_receiver"), 2), new StationRecipe.IngredientEntry(modId("steel_barrel"), 3), new StationRecipe.IngredientEntry(modId("tungsten_ingot"), 5), new StationRecipe.IngredientEntry(modId("polymer"), 4)),
+            modId("lmg"), 1));
+        add(new StationRecipe(modId("craft_rocket_launcher"), StationType.FABRICATOR, EngramRegistry.HEAVY_ORDNANCE, 200,
+            List.of(new StationRecipe.IngredientEntry(modId("gun_receiver"), 1), new StationRecipe.IngredientEntry(modId("tungsten_ingot"), 8), new StationRecipe.IngredientEntry(modId("advanced_optics"), 1), new StationRecipe.IngredientEntry(modId("polymer"), 4)),
+            modId("rocket_launcher"), 1));
+        add(new StationRecipe(modId("craft_auto_turret"), StationType.FABRICATOR, EngramRegistry.AUTO_TURRET_DEFENSE, 220,
+            List.of(new StationRecipe.IngredientEntry(modId("gun_receiver"), 2), new StationRecipe.IngredientEntry(modId("tungsten_ingot"), 6), new StationRecipe.IngredientEntry(modId("advanced_optics"), 1), new StationRecipe.IngredientEntry(mcId("redstone_block"), 2)),
+            modId("auto_turret"), 1));
+
+        // Tactical Kevlar Armor
+        add(new StationRecipe(modId("craft_tactical_helmet"), StationType.FABRICATOR, EngramRegistry.POLYMER_REFINING, 40,
+            List.of(new StationRecipe.IngredientEntry(modId("polymer"), 5), new StationRecipe.IngredientEntry(modId("tungsten_ingot"), 2)), modId("tactical_helmet"), 1));
+        add(new StationRecipe(modId("craft_tactical_chestplate"), StationType.FABRICATOR, EngramRegistry.POLYMER_REFINING, 60,
+            List.of(new StationRecipe.IngredientEntry(modId("polymer"), 8), new StationRecipe.IngredientEntry(modId("tungsten_ingot"), 4)), modId("tactical_chestplate"), 1));
+        add(new StationRecipe(modId("craft_tactical_leggings"), StationType.FABRICATOR, EngramRegistry.POLYMER_REFINING, 50,
+            List.of(new StationRecipe.IngredientEntry(modId("polymer"), 7), new StationRecipe.IngredientEntry(modId("tungsten_ingot"), 3)), modId("tactical_leggings"), 1));
+        add(new StationRecipe(modId("craft_tactical_boots"), StationType.FABRICATOR, EngramRegistry.POLYMER_REFINING, 40,
+            List.of(new StationRecipe.IngredientEntry(modId("polymer"), 4), new StationRecipe.IngredientEntry(modId("tungsten_ingot"), 2)), modId("tactical_boots"), 1));
+
+        // === STAGE 2: ARCANE REPLICATOR TIER 4 AMMO, WEAPONS & EXO ARMOR ===
+        add(new StationRecipe(modId("ammo_mana_rod"), StationType.ARCANE_REPLICATOR, EngramRegistry.ARCANE_TEK_ARSENAL, 60,
+            List.of(new StationRecipe.IngredientEntry(modId("mythril_ingot"), 2), new StationRecipe.IngredientEntry(modId("mana_crystal"), 2)),
+            modId("mana_rod"), 6));
+        add(new StationRecipe(modId("ammo_plasma_cell"), StationType.ARCANE_REPLICATOR, EngramRegistry.ARCANE_TEK_ARSENAL, 70,
+            List.of(new StationRecipe.IngredientEntry(modId("mana_cell"), 1), new StationRecipe.IngredientEntry(modId("mythril_ingot"), 1)),
+            modId("plasma_cell"), 4));
+        add(new StationRecipe(modId("craft_mythril_railgun"), StationType.ARCANE_REPLICATOR, EngramRegistry.ARCANE_TEK_ARSENAL, 350,
+            List.of(new StationRecipe.IngredientEntry(modId("arcane_core"), 2), new StationRecipe.IngredientEntry(modId("mythril_ingot"), 8), new StationRecipe.IngredientEntry(modId("advanced_optics"), 1), new StationRecipe.IngredientEntry(modId("storm_dragon_heart"), 1)),
+            modId("mythril_railgun"), 1));
+        add(new StationRecipe(modId("craft_wyrm_plasma_cannon"), StationType.ARCANE_REPLICATOR, EngramRegistry.ARCANE_TEK_ARSENAL, 350,
+            List.of(new StationRecipe.IngredientEntry(modId("arcane_core"), 2), new StationRecipe.IngredientEntry(modId("mythril_ingot"), 6), new StationRecipe.IngredientEntry(modId("mana_cell"), 4), new StationRecipe.IngredientEntry(modId("fire_dragon_heart"), 1)),
+            modId("wyrm_plasma_cannon"), 1));
+
+        // Arcane Exo Armor
+        add(new StationRecipe(modId("craft_arcane_exo_helmet"), StationType.ARCANE_REPLICATOR, EngramRegistry.ARCANE_CORE_SYNTHESIS, 180,
+            List.of(new StationRecipe.IngredientEntry(modId("mythril_ingot"), 5), new StationRecipe.IngredientEntry(modId("arcane_core"), 1), new StationRecipe.IngredientEntry(modId("mana_cell"), 1)), modId("arcane_exo_helmet"), 1));
+        add(new StationRecipe(modId("craft_arcane_exo_chestplate"), StationType.ARCANE_REPLICATOR, EngramRegistry.ARCANE_CORE_SYNTHESIS, 260,
+            List.of(new StationRecipe.IngredientEntry(modId("mythril_ingot"), 8), new StationRecipe.IngredientEntry(modId("arcane_core"), 2), new StationRecipe.IngredientEntry(modId("mana_cell"), 2)), modId("arcane_exo_chestplate"), 1));
+        add(new StationRecipe(modId("craft_arcane_exo_leggings"), StationType.ARCANE_REPLICATOR, EngramRegistry.ARCANE_CORE_SYNTHESIS, 220,
+            List.of(new StationRecipe.IngredientEntry(modId("mythril_ingot"), 7), new StationRecipe.IngredientEntry(modId("arcane_core"), 1), new StationRecipe.IngredientEntry(modId("mana_cell"), 2)), modId("arcane_exo_leggings"), 1));
+        add(new StationRecipe(modId("craft_arcane_exo_boots"), StationType.ARCANE_REPLICATOR, EngramRegistry.ARCANE_CORE_SYNTHESIS, 160,
+            List.of(new StationRecipe.IngredientEntry(modId("mythril_ingot"), 4), new StationRecipe.IngredientEntry(modId("arcane_core"), 1), new StationRecipe.IngredientEntry(modId("mana_cell"), 1)), modId("arcane_exo_boots"), 1));
     }
 
     private static void add(StationRecipe recipe) {

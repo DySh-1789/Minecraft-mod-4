@@ -68,6 +68,10 @@ public final class ModBlocks {
     public static final Block ARCANE_REPLICATOR = register("arcane_replicator",
         new CraftingStationBlock(StationType.ARCANE_REPLICATOR, FabricBlockSettings.copyOf(Blocks.OBSIDIAN).strength(8.0f, 16.0f).luminance(state -> 11)));
 
+    // Tactical Defense
+    public static final Block AUTO_TURRET = register("auto_turret",
+        new com.dysh.ironandwyrm.block.AutoTurretBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).strength(6.0f, 12.0f).nonOpaque()));
+
     private ModBlocks() {
     }
 

@@ -1,0 +1,369 @@
+package com.dysh.ironandwyrm.weapon;
+
+import com.dysh.ironandwyrm.client.render.FirearmGeoRenderer;
+import com.dysh.ironandwyrm.entity.projectile.PlasmaBoltEntity;
+import com.dysh.ironandwyrm.entity.projectile.RocketEntity;
+import com.dysh.ironandwyrm.network.packet.WeaponFiredPacket;
+import com.dysh.ironandwyrm.weapon.ballistics.BallisticsMath;
+import com.dysh.ironandwyrm.weapon.ballistics.HitscanBallistics;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.block.BlockState;
+import net.minecraft.client.item.TooltipContext;
+import net.minecraft.client.render.item.BuiltinModelItemRenderer;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.registry.Registries;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvent;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
+import net.minecraft.util.Hand;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
+import org.jetbrains.annotations.Nullable;
+import software.bernie.geckolib.animatable.GeoItem;
+import software.bernie.geckolib.animatable.SingletonGeoAnimatable;
+import software.bernie.geckolib.animatable.client.RenderProvider;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.core.object.PlayState;
+import software.bernie.geckolib.util.GeckoLibUtil;
+
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+
+public class AbstractFirearmItem extends Item implements GeoItem {
+    public static final String NBT_AMMO = "AmmoCount";
+    public static final String NBT_FIRE_MODE = "FireMode";
+    public static final String NBT_RELOAD_TICKS = "ReloadTicks";
+    public static final String NBT_LAST_SHOT_TIME = "LastShotTime";
+
+    private static final RawAnimation IDLE_ANIM = RawAnimation.begin().thenLoop("idle");
+    private static final RawAnimation FIRE_ANIM = RawAnimation.begin().thenPlay("fire");
+    private static final RawAnimation RELOAD_ANIM = RawAnimation.begin().thenPlay("reload");
+
+    private final FirearmProperties properties;
+    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+    private final Supplier<Object> renderProvider = GeoItem.makeRenderer(this);
+
+    public AbstractFirearmItem(FirearmProperties properties, Settings settings) {
+        super(settings.maxCount(1));
+        this.properties = properties;
+        SingletonGeoAnimatable.registerSyncedAnimatable(this);
+    }
+
+    public FirearmProperties getProperties() {
+        return properties;
+    }
+
+    public static int getAmmo(ItemStack stack, FirearmProperties props) {
+        NbtCompound nbt = stack.getNbt();
+        if (nbt == null || !nbt.contains(NBT_AMMO)) {
+            return props.magazineSize();
+        }
+        return Math.max(0, Math.min(props.magazineSize(), nbt.getInt(NBT_AMMO)));
+    }
+
+    public static void setAmmo(ItemStack stack, int count, FirearmProperties props) {
+        stack.getOrCreateNbt().putInt(NBT_AMMO, Math.max(0, Math.min(props.magazineSize(), count)));
+    }
+
+    public static FireMode getFireMode(ItemStack stack, FirearmProperties props) {
+        NbtCompound nbt = stack.getNbt();
+        if (nbt == null || !nbt.contains(NBT_FIRE_MODE)) {
+            return props.defaultFireMode();
+        }
+        FireMode mode = FireMode.fromId(nbt.getString(NBT_FIRE_MODE));
+        return props.fireModes().contains(mode) ? mode : props.defaultFireMode();
+    }
+
+    public static void setFireMode(ItemStack stack, FireMode mode) {
+        stack.getOrCreateNbt().putString(NBT_FIRE_MODE, mode.getId());
+    }
+
+    public static int getReloadTicks(ItemStack stack) {
+        NbtCompound nbt = stack.getNbt();
+        return nbt != null ? nbt.getInt(NBT_RELOAD_TICKS) : 0;
+    }
+
+    public static void setReloadTicks(ItemStack stack, int ticks) {
+        stack.getOrCreateNbt().putInt(NBT_RELOAD_TICKS, Math.max(0, ticks));
+    }
+
+    public static int countReserveAmmo(PlayerInventory inv, AmmoType ammoType) {
+        Item target = Registries.ITEM.get(ammoType.getItemId());
+        int total = 0;
+        for (int i = 0; i < inv.size(); i++) {
+            ItemStack s = inv.getStack(i);
+            if (!s.isEmpty() && s.isOf(target)) {
+                total += s.getCount();
+            }
+        }
+        return total;
+    }
+
+    private static int consumeReserveAmmo(PlayerInventory inv, AmmoType ammoType, int needed) {
+        Item target = Registries.ITEM.get(ammoType.getItemId());
+        int taken = 0;
+        for (int i = 0; i < inv.size() && taken < needed; i++) {
+            ItemStack s = inv.getStack(i);
+            if (!s.isEmpty() && s.isOf(target)) {
+                int take = Math.min(needed - taken, s.getCount());
+                s.decrement(take);
+                taken += take;
+            }
+        }
+        return taken;
+    }
+
+    public void cycleFireMode(ServerPlayerEntity player, ItemStack stack) {
+        List<FireMode> modes = properties.fireModes();
+        if (modes.size() <= 1) {
+            return;
+        }
+        FireMode current = getFireMode(stack, properties);
+        int nextIdx = (modes.indexOf(current) + 1) % modes.size();
+        FireMode next = modes.get(nextIdx);
+        setFireMode(stack, next);
+        player.sendMessage(Text.translatable("message.iron_and_wyrm.fire_mode",
+            Text.translatable(next.getTranslationKey())).formatted(Formatting.YELLOW), true);
+        player.getWorld().playSound(null, player.getBlockPos(), SoundEvents.UI_BUTTON_CLICK.value(),
+            SoundCategory.PLAYERS, 0.5f, 1.4f);
+    }
+
+    public void startReload(ServerPlayerEntity player, ItemStack stack) {
+        if (getReloadTicks(stack) > 0) {
+            return;
+        }
+        int current = getAmmo(stack, properties);
+        if (current >= properties.magazineSize()) {
+            return;
+        }
+        if (!player.getAbilities().creativeMode && countReserveAmmo(player.getInventory(), properties.ammoType()) <= 0) {
+            player.getWorld().playSound(null, player.getBlockPos(), SoundEvents.BLOCK_DISPENSER_FAIL,
+                SoundCategory.PLAYERS, 0.5f, 1.3f);
+            return;
+        }
+        setReloadTicks(stack, properties.reloadTicks());
+        player.getWorld().playSound(null, player.getBlockPos(), SoundEvents.ITEM_ARMOR_EQUIP_IRON,
+            SoundCategory.PLAYERS, 0.7f, 0.9f);
+        if (player.getWorld() instanceof ServerWorld sw) {
+            triggerAnim(player, GeoItem.getOrAssignId(stack, sw), "main", "reload");
+        }
+    }
+
+    public void tryFire(ServerPlayerEntity player, ItemStack stack, boolean aiming) {
+        if (!(player.getWorld() instanceof ServerWorld world)) {
+            return;
+        }
+        if (getReloadTicks(stack) > 0) {
+            return;
+        }
+        long now = world.getTime();
+        long last = stack.getOrCreateNbt().getLong(NBT_LAST_SHOT_TIME);
+        if (now - last < properties.fireRateTicks()) {
+            return;
+        }
+
+        int ammo = getAmmo(stack, properties);
+        if (ammo <= 0) {
+            world.playSound(null, player.getBlockPos(), SoundEvents.BLOCK_DISPENSER_FAIL,
+                SoundCategory.PLAYERS, 0.55f, 1.6f);
+            startReload(player, stack);
+            return;
+        }
+
+        stack.getOrCreateNbt().putLong(NBT_LAST_SHOT_TIME, now);
+        if (!player.getAbilities().creativeMode) {
+            setAmmo(stack, ammo - 1, properties);
+        }
+
+        Vec3d eyePos = player.getEyePos();
+        Vec3d look = player.getRotationVec(1.0f).normalize();
+        Vec3d muzzle = eyePos.add(look.multiply(0.75)).subtract(0, 0.1, 0);
+
+        boolean anyHit = false;
+        boolean anyCrit = false;
+
+        switch (properties.ballisticsType()) {
+            case HITSCAN -> {
+                float spread = aiming ? properties.adsSpreadDegrees() : properties.hipSpreadDegrees();
+                float totalPen = Math.min(1.0f, properties.armorPenetration() + properties.ammoType().getArmorPenBonus());
+                for (int p = 0; p < properties.pellets(); p++) {
+                    double[] spreadDir = BallisticsMath.applySpread(
+                        look.x, look.y, look.z,
+                        spread,
+                        (world.random.nextDouble() * 2.0 - 1.0),
+                        (world.random.nextDouble() * 2.0 - 1.0)
+                    );
+                    HitscanBallistics.ShotResult res = HitscanBallistics.fire(world, new HitscanBallistics.ShotRequest(
+                        muzzle,
+                        new Vec3d(spreadDir[0], spreadDir[1], spreadDir[2]),
+                        player,
+                        properties.damage(),
+                        properties.effectiveRange(),
+                        properties.maxRange(),
+                        totalPen,
+                        properties.headshotMultiplier(),
+                        properties.ammoType().getDragonBonus(),
+                        properties.pierceCount(),
+                        properties.tracerColor()
+                    ));
+                    if (res.hitEntity()) anyHit = true;
+                    if (res.criticalHit()) anyCrit = true;
+                }
+            }
+            case ROCKET -> {
+                RocketEntity rocket = new RocketEntity(world, player, properties.damage());
+                rocket.setPosition(muzzle.x, muzzle.y, muzzle.z);
+                rocket.setVelocity(player, player.getPitch(), player.getYaw(), 0.0f, 2.35f, 0.5f);
+                world.spawnEntity(rocket);
+            }
+            case PLASMA -> {
+                PlasmaBoltEntity bolt = new PlasmaBoltEntity(world, player, properties.damage());
+                bolt.setPosition(muzzle.x, muzzle.y, muzzle.z);
+                bolt.setVelocity(player, player.getPitch(), player.getYaw(), 0.0f, 2.8f, 0.4f);
+                world.spawnEntity(bolt);
+            }
+        }
+
+        playFireSound(world, player);
+        triggerAnim(player, GeoItem.getOrAssignId(stack, world), "main", "fire");
+
+        float recoilScale = aiming ? 0.6f : 1.0f;
+        float yawKick = (world.random.nextFloat() * 2.0f - 1.0f) * properties.recoilYaw() * recoilScale;
+        ServerPlayNetworking.send(player, new WeaponFiredPacket(
+            properties.recoilPitch() * recoilScale,
+            yawKick,
+            anyHit,
+            anyCrit
+        ));
+
+        if (!player.getAbilities().creativeMode && getAmmo(stack, properties) == 0) {
+            startReload(player, stack);
+        }
+    }
+
+    private void playFireSound(ServerWorld world, ServerPlayerEntity player) {
+        SoundEvent sound = switch (properties.tier()) {
+            case 1 -> SoundEvents.ENTITY_GENERIC_EXPLODE;
+            case 2 -> SoundEvents.ENTITY_FIREWORK_ROCKET_BLAST;
+            case 3 -> properties.ballisticsType() == BallisticsType.ROCKET
+                ? SoundEvents.ENTITY_FIREWORK_ROCKET_LAUNCH
+                : SoundEvents.ENTITY_FIREWORK_ROCKET_LARGE_BLAST;
+            default -> properties.ballisticsType() == BallisticsType.PLASMA
+                ? SoundEvents.ENTITY_EVOKER_CAST_SPELL
+                : SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT;
+        };
+        float pitch = switch (properties.tier()) {
+            case 1 -> 0.9f + world.random.nextFloat() * 0.15f;
+            case 2 -> 1.25f + world.random.nextFloat() * 0.15f;
+            case 3 -> 1.45f + world.random.nextFloat() * 0.2f;
+            default -> 1.3f + world.random.nextFloat() * 0.2f;
+        };
+        float volume = properties.tier() == 1 ? 0.85f : 0.7f;
+        world.playSound(null, player.getBlockPos(), sound, SoundCategory.PLAYERS, volume, pitch);
+    }
+
+    @Override
+    public void inventoryTick(ItemStack stack, World world, Entity entity, int slot, boolean selected) {
+        if (world.isClient || !(entity instanceof ServerPlayerEntity player)) {
+            return;
+        }
+        int reload = getReloadTicks(stack);
+        if (reload <= 0) {
+            return;
+        }
+        if (!selected && player.getOffHandStack() != stack) {
+            setReloadTicks(stack, 0);
+            return;
+        }
+        reload--;
+        if (reload <= 0) {
+            setReloadTicks(stack, 0);
+            if (player.getAbilities().creativeMode) {
+                setAmmo(stack, properties.magazineSize(), properties);
+            } else {
+                int needed = properties.magazineSize() - getAmmo(stack, properties);
+                int taken = consumeReserveAmmo(player.getInventory(), properties.ammoType(), needed);
+                setAmmo(stack, getAmmo(stack, properties) + taken, properties);
+            }
+            world.playSound(null, player.getBlockPos(), SoundEvents.BLOCK_IRON_TRAPDOOR_CLOSE,
+                SoundCategory.PLAYERS, 0.7f, 1.45f);
+        } else {
+            setReloadTicks(stack, reload);
+        }
+    }
+
+    @Override
+    public boolean canMine(BlockState state, World world, BlockPos pos, PlayerEntity miner) {
+        return false;
+    }
+
+    @Override
+    public boolean allowNbtUpdateAnimation(PlayerEntity player, Hand hand, ItemStack oldStack, ItemStack newStack) {
+        return false;
+    }
+
+    @Override
+    public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
+        tooltip.add(Text.translatable("tooltip.iron_and_wyrm.tier", properties.tier()).formatted(Formatting.GOLD));
+        tooltip.add(Text.translatable("tooltip.iron_and_wyrm.ammo",
+            getAmmo(stack, properties), properties.magazineSize(),
+            Text.translatable(properties.ammoType().getTranslationKey())).formatted(Formatting.AQUA));
+        String dmgStr = properties.pellets() > 1
+            ? String.format("%.1f x%d", properties.damage(), properties.pellets())
+            : String.format("%.1f", properties.damage());
+        tooltip.add(Text.translatable("tooltip.iron_and_wyrm.damage", dmgStr).formatted(Formatting.GRAY));
+        tooltip.add(Text.translatable("tooltip.iron_and_wyrm.armor_pen",
+            Math.round(Math.min(1.0f, properties.armorPenetration() + properties.ammoType().getArmorPenBonus()) * 100))
+            .formatted(Formatting.GRAY));
+        tooltip.add(Text.translatable("tooltip.iron_and_wyrm.mode",
+            Text.translatable(getFireMode(stack, properties).getTranslationKey())).formatted(Formatting.YELLOW));
+    }
+
+    // === GeckoLib 4.4.4 ===
+    @Override
+    public void createRenderer(Consumer<Object> consumer) {
+        consumer.accept(new RenderProvider() {
+            private FirearmGeoRenderer renderer;
+
+            @Override
+            public BuiltinModelItemRenderer getCustomRenderer() {
+                if (this.renderer == null) {
+                    this.renderer = new FirearmGeoRenderer(properties.modelGroup());
+                }
+                return this.renderer;
+            }
+        });
+    }
+
+    @Override
+    public Supplier<Object> getRenderProvider() {
+        return renderProvider;
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<>(this, "main", 2, state -> PlayState.CONTINUE)
+            .triggerableAnim("fire", FIRE_ANIM)
+            .triggerableAnim("reload", RELOAD_ANIM)
+            .triggerableAnim("idle", IDLE_ANIM));
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return cache;
+    }
+}

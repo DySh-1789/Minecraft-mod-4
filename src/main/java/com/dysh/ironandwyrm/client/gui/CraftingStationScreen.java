@@ -25,8 +25,10 @@ import java.util.List;
 
 @Environment(EnvType.CLIENT)
 public class CraftingStationScreen extends HandledScreen<CraftingStationScreenHandler> {
+    private static final int VISIBLE_ROWS = 5;
     private List<StationRecipe> recipes = List.of();
     private int selectedIndex = 0;
+    private int scrollOffset = 0;
     private ButtonWidget craftButton;
 
     public CraftingStationScreen(CraftingStationScreenHandler handler, PlayerInventory inventory, Text title) {
@@ -42,6 +44,7 @@ public class CraftingStationScreen extends HandledScreen<CraftingStationScreenHa
         super.init();
         this.recipes = StationRecipeManager.getForStation(this.handler.getStationType());
         this.selectedIndex = 0;
+        this.scrollOffset = 0;
 
         this.craftButton = this.addDrawableChild(ButtonWidget.builder(
             Text.translatable("screen.iron_and_wyrm.craft"),
@@ -55,13 +58,25 @@ public class CraftingStationScreen extends HandledScreen<CraftingStationScreenHa
     }
 
     @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        int maxScroll = Math.max(0, recipes.size() - VISIBLE_ROWS);
+        if (maxScroll > 0) {
+            scrollOffset = Math.max(0, Math.min(maxScroll, scrollOffset - (int) Math.signum(verticalAmount)));
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+    }
+
+    @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         int listX = this.x + 8;
         int listY = this.y + 20;
-        for (int i = 0; i < Math.min(recipes.size(), 5); i++) {
-            int rowY = listY + i * 20;
+        for (int row = 0; row < VISIBLE_ROWS; row++) {
+            int idx = scrollOffset + row;
+            if (idx >= recipes.size()) break;
+            int rowY = listY + row * 20;
             if (mouseX >= listX && mouseX <= listX + 112 && mouseY >= rowY && mouseY <= rowY + 18) {
-                this.selectedIndex = i;
+                this.selectedIndex = idx;
                 return true;
             }
         }
@@ -96,13 +111,15 @@ public class CraftingStationScreen extends HandledScreen<CraftingStationScreenHa
             context.drawBorder(barX, barY, barW, barH, 0xFF4E5B73);
         }
 
-        // Recipe list
+        // Recipe list (scrollable)
         PlayerProgressData progress = ClientPlayerDataCache.getProgress();
         int listX = left + 8;
         int listY = top + 20;
-        for (int i = 0; i < Math.min(recipes.size(), 5); i++) {
+        for (int row = 0; row < VISIBLE_ROWS; row++) {
+            int i = scrollOffset + row;
+            if (i >= recipes.size()) break;
             StationRecipe recipe = recipes.get(i);
-            int rowY = listY + i * 20;
+            int rowY = listY + row * 20;
             boolean unlocked = ProgressManager.hasRecipeAccess(progress, recipe.requiredEngram());
             int bg = (i == selectedIndex) ? 0xFF303C52 : 0xFF222733;
             int border = unlocked ? 0xFF4FB86D : 0xFF994444;
@@ -113,6 +130,18 @@ public class CraftingStationScreen extends HandledScreen<CraftingStationScreenHa
             context.drawItem(new ItemStack(outItem, recipe.outputCount()), listX + 1, rowY + 1);
             String name = this.textRenderer.trimToWidth(outItem.getName().getString(), 86);
             context.drawTextWithShadow(this.textRenderer, name, listX + 20, rowY + 5, unlocked ? 0xFFE8ECF5 : 0xFF9E7B7B);
+        }
+
+        // Scroll indicator
+        if (recipes.size() > VISIBLE_ROWS) {
+            int trackX = listX + 114;
+            int trackY = listY;
+            int trackH = VISIBLE_ROWS * 20 - 2;
+            context.fill(trackX, trackY, trackX + 2, trackY + trackH, 0xFF141820);
+            int thumbH = Math.max(12, trackH * VISIBLE_ROWS / recipes.size());
+            int maxScroll = recipes.size() - VISIBLE_ROWS;
+            int thumbY = trackY + (trackH - thumbH) * scrollOffset / maxScroll;
+            context.fill(trackX, thumbY, trackX + 2, thumbY + thumbH, 0xFF7C94BA);
         }
 
         // Selected recipe details

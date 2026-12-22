@@ -1,6 +1,16 @@
 package com.dysh.ironandwyrm.registry;
 
 import com.dysh.ironandwyrm.IronAndWyrmMod;
+import com.dysh.ironandwyrm.item.DynamiteItem;
+import com.dysh.ironandwyrm.item.armor.ArcaneExoArmorItem;
+import com.dysh.ironandwyrm.item.armor.TacticalArmorItem;
+import com.dysh.ironandwyrm.progression.EngramRegistry;
+import com.dysh.ironandwyrm.weapon.AbstractFirearmItem;
+import com.dysh.ironandwyrm.weapon.AmmoType;
+import com.dysh.ironandwyrm.weapon.BallisticsType;
+import com.dysh.ironandwyrm.weapon.FireMode;
+import com.dysh.ironandwyrm.weapon.FirearmProperties;
+import net.minecraft.item.ArmorItem;
 import net.minecraft.item.Item;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
@@ -13,6 +23,7 @@ import java.util.List;
 
 public final class ModItems {
     private static final List<Item> ALL_ITEMS = new ArrayList<>();
+    private static final List<AbstractFirearmItem> ALL_FIREARMS = new ArrayList<>();
 
     // Raw & Refined Resources
     public static final Item SULFUR = register("sulfur", new Item(new Item.Settings()));
@@ -43,6 +54,101 @@ public final class ModItems {
     public static final Item ICE_DRAGON_HEART = register("ice_dragon_heart", new Item(new Item.Settings().maxCount(16).rarity(Rarity.EPIC)));
     public static final Item STORM_DRAGON_HEART = register("storm_dragon_heart", new Item(new Item.Settings().maxCount(16).rarity(Rarity.EPIC)));
 
+    // === STAGE 2: AMMUNITION & EXPLOSIVES ===
+    public static final Item LEAD_BALL = register("lead_ball", new Item(new Item.Settings()));
+    public static final Item BUCKSHOT = register("buckshot", new Item(new Item.Settings()));
+    public static final Item AMMO_44 = register("ammo_44", new Item(new Item.Settings()));
+    public static final Item AMMO_762 = register("ammo_762", new Item(new Item.Settings()));
+    public static final Item AMMO_12GA = register("ammo_12ga", new Item(new Item.Settings()));
+    public static final Item AMMO_9MM = register("ammo_9mm", new Item(new Item.Settings()));
+    public static final Item AMMO_556 = register("ammo_556", new Item(new Item.Settings()));
+    public static final Item AMMO_50_MYTHRIL = register("ammo_50_mythril", new Item(new Item.Settings().rarity(Rarity.UNCOMMON)));
+    public static final Item ROCKET_AMMO = register("rocket_ammo", new Item(new Item.Settings().maxCount(16).rarity(Rarity.UNCOMMON)));
+    public static final Item MANA_ROD = register("mana_rod", new Item(new Item.Settings().maxCount(32).rarity(Rarity.RARE)));
+    public static final Item PLASMA_CELL = register("plasma_cell", new Item(new Item.Settings().maxCount(32).rarity(Rarity.RARE)));
+    public static final Item DYNAMITE = register("dynamite", new DynamiteItem(new Item.Settings().maxCount(16)));
+
+    // === STAGE 2: 13 FIREARMS (TIERS 1-4) ===
+    // Tier 1: Blackpowder
+    public static final AbstractFirearmItem FLINTLOCK_PISTOL = registerFirearm("flintlock_pistol", new FirearmProperties(
+        1, "pistol", 14.0f, 18.0, 42.0, 0.05f, 1.6f, 20, 40, 1, 1, 2.2f, 0.9f, 3.2f, 0.8f, 0.88f, false, 1,
+        AmmoType.LEAD_BALL, List.of(FireMode.SEMI), BallisticsType.HITSCAN, EngramRegistry.FLINTLOCK_WEAPONS, 0xFFE6C580
+    ), Rarity.COMMON);
+
+    public static final AbstractFirearmItem MUSKET = registerFirearm("musket", new FirearmProperties(
+        1, "rifle", 24.0f, 32.0, 72.0, 0.12f, 1.75f, 28, 56, 1, 1, 1.6f, 0.45f, 4.2f, 0.9f, 0.78f, false, 1,
+        AmmoType.LEAD_BALL, List.of(FireMode.SEMI), BallisticsType.HITSCAN, EngramRegistry.FLINTLOCK_WEAPONS, 0xFFE6C580
+    ), Rarity.COMMON);
+
+    public static final AbstractFirearmItem BLUNDERBUSS = registerFirearm("blunderbuss", new FirearmProperties(
+        1, "shotgun", 4.5f, 10.0, 22.0, 0.0f, 1.35f, 26, 52, 1, 8, 7.5f, 5.5f, 5.0f, 1.4f, 0.92f, false, 1,
+        AmmoType.BUCKSHOT, List.of(FireMode.SEMI), BallisticsType.HITSCAN, EngramRegistry.FLINTLOCK_WEAPONS, 0xFFFFB566
+    ), Rarity.COMMON);
+
+    // Tier 2: Industrial
+    public static final AbstractFirearmItem REVOLVER = registerFirearm("revolver", new FirearmProperties(
+        2, "pistol", 15.0f, 22.0, 52.0, 0.15f, 1.75f, 8, 36, 6, 1, 1.8f, 0.65f, 2.8f, 0.7f, 0.85f, false, 1,
+        AmmoType.CAL_44, List.of(FireMode.SEMI), BallisticsType.HITSCAN, EngramRegistry.INDUSTRIAL_FIREARMS, 0xFFFFD166
+    ), Rarity.COMMON);
+
+    public static final AbstractFirearmItem BOLT_RIFLE = registerFirearm("bolt_rifle", new FirearmProperties(
+        2, "rifle", 28.0f, 48.0, 100.0, 0.25f, 1.9f, 19, 44, 5, 1, 1.5f, 0.25f, 3.8f, 0.6f, 0.65f, false, 1,
+        AmmoType.MM_762, List.of(FireMode.SEMI), BallisticsType.HITSCAN, EngramRegistry.INDUSTRIAL_FIREARMS, 0xFFFFD97D
+    ), Rarity.UNCOMMON);
+
+    public static final AbstractFirearmItem PUMP_SHOTGUN = registerFirearm("pump_shotgun", new FirearmProperties(
+        2, "shotgun", 4.8f, 12.0, 26.0, 0.10f, 1.4f, 15, 48, 6, 10, 6.8f, 4.8f, 4.4f, 1.2f, 0.90f, false, 1,
+        AmmoType.GA_12, List.of(FireMode.SEMI), BallisticsType.HITSCAN, EngramRegistry.INDUSTRIAL_FIREARMS, 0xFFFF9F43
+    ), Rarity.UNCOMMON);
+
+    // Tier 3: Modern Tactical Arsenal
+    public static final AbstractFirearmItem TACTICAL_PISTOL = registerFirearm("tactical_pistol", new FirearmProperties(
+        3, "pistol", 11.0f, 24.0, 56.0, 0.20f, 1.75f, 5, 26, 15, 1, 1.4f, 0.45f, 1.6f, 0.45f, 0.85f, false, 1,
+        AmmoType.MM_9, List.of(FireMode.SEMI, FireMode.BURST), BallisticsType.HITSCAN, EngramRegistry.TACTICAL_ARSENAL, 0xFFFFE08A
+    ), Rarity.UNCOMMON);
+
+    public static final AbstractFirearmItem ASSAULT_RIFLE = registerFirearm("assault_rifle", new FirearmProperties(
+        3, "rifle", 12.5f, 42.0, 96.0, 0.25f, 1.75f, 3, 38, 30, 1, 1.7f, 0.35f, 1.25f, 0.45f, 0.72f, false, 1,
+        AmmoType.MM_556, List.of(FireMode.AUTO, FireMode.BURST, FireMode.SEMI), BallisticsType.HITSCAN, EngramRegistry.TACTICAL_ARSENAL, 0xFFFFEC99
+    ), Rarity.UNCOMMON);
+
+    public static final AbstractFirearmItem SNIPER_RIFLE = registerFirearm("sniper_rifle", new FirearmProperties(
+        3, "sniper", 46.0f, 85.0, 160.0, 0.35f, 2.0f, 26, 52, 5, 1, 3.2f, 0.08f, 4.8f, 0.5f, 0.28f, true, 2,
+        AmmoType.BMG_50_MYTHRIL, List.of(FireMode.SEMI), BallisticsType.HITSCAN, EngramRegistry.TACTICAL_ARSENAL, 0xFF66F2FF
+    ), Rarity.RARE);
+
+    public static final AbstractFirearmItem LMG = registerFirearm("lmg", new FirearmProperties(
+        3, "lmg", 10.5f, 36.0, 84.0, 0.22f, 1.6f, 2, 68, 80, 1, 2.8f, 0.9f, 1.05f, 0.65f, 0.80f, false, 1,
+        AmmoType.MM_556, List.of(FireMode.AUTO), BallisticsType.HITSCAN, EngramRegistry.TACTICAL_ARSENAL, 0xFFFFD86B
+    ), Rarity.RARE);
+
+    public static final AbstractFirearmItem ROCKET_LAUNCHER = registerFirearm("rocket_launcher", new FirearmProperties(
+        3, "rpg", 75.0f, 60.0, 120.0, 0.85f, 1.2f, 35, 60, 1, 1, 0.6f, 0.2f, 6.0f, 0.8f, 0.72f, false, 1,
+        AmmoType.ROCKET, List.of(FireMode.SEMI), BallisticsType.ROCKET, EngramRegistry.HEAVY_ORDNANCE, 0xFFFF6B35
+    ), Rarity.RARE);
+
+    // Tier 4: Arcane-Tek Pinnacle
+    public static final AbstractFirearmItem MYTHRIL_RAILGUN = registerFirearm("mythril_railgun", new FirearmProperties(
+        4, "railgun", 72.0f, 95.0, 180.0, 0.95f, 2.1f, 30, 50, 4, 1, 0.8f, 0.04f, 4.0f, 0.35f, 0.35f, true, 5,
+        AmmoType.MANA_ROD, List.of(FireMode.SEMI), BallisticsType.HITSCAN, EngramRegistry.ARCANE_TEK_ARSENAL, 0xFF70EEFF
+    ), Rarity.EPIC);
+
+    public static final AbstractFirearmItem WYRM_PLASMA_CANNON = registerFirearm("wyrm_plasma_cannon", new FirearmProperties(
+        4, "plasma", 58.0f, 60.0, 110.0, 0.80f, 1.4f, 14, 46, 8, 1, 1.2f, 0.35f, 2.8f, 0.5f, 0.78f, false, 1,
+        AmmoType.PLASMA_CELL, List.of(FireMode.SEMI, FireMode.AUTO), BallisticsType.PLASMA, EngramRegistry.ARCANE_TEK_ARSENAL, 0xFFC070FF
+    ), Rarity.EPIC);
+
+    // === STAGE 2: ARMOR SETS ===
+    public static final Item TACTICAL_HELMET = register("tactical_helmet", new TacticalArmorItem(ArmorItem.Type.HELMET, new Item.Settings().rarity(Rarity.UNCOMMON)));
+    public static final Item TACTICAL_CHESTPLATE = register("tactical_chestplate", new TacticalArmorItem(ArmorItem.Type.CHESTPLATE, new Item.Settings().rarity(Rarity.UNCOMMON)));
+    public static final Item TACTICAL_LEGGINGS = register("tactical_leggings", new TacticalArmorItem(ArmorItem.Type.LEGGINGS, new Item.Settings().rarity(Rarity.UNCOMMON)));
+    public static final Item TACTICAL_BOOTS = register("tactical_boots", new TacticalArmorItem(ArmorItem.Type.BOOTS, new Item.Settings().rarity(Rarity.UNCOMMON)));
+
+    public static final Item ARCANE_EXO_HELMET = register("arcane_exo_helmet", new ArcaneExoArmorItem(ArmorItem.Type.HELMET, new Item.Settings().rarity(Rarity.EPIC).fireproof()));
+    public static final Item ARCANE_EXO_CHESTPLATE = register("arcane_exo_chestplate", new ArcaneExoArmorItem(ArmorItem.Type.CHESTPLATE, new Item.Settings().rarity(Rarity.EPIC).fireproof()));
+    public static final Item ARCANE_EXO_LEGGINGS = register("arcane_exo_leggings", new ArcaneExoArmorItem(ArmorItem.Type.LEGGINGS, new Item.Settings().rarity(Rarity.EPIC).fireproof()));
+    public static final Item ARCANE_EXO_BOOTS = register("arcane_exo_boots", new ArcaneExoArmorItem(ArmorItem.Type.BOOTS, new Item.Settings().rarity(Rarity.EPIC).fireproof()));
+
     private ModItems() {
     }
 
@@ -52,11 +158,24 @@ public final class ModItems {
         return registered;
     }
 
+    private static AbstractFirearmItem registerFirearm(String name, FirearmProperties props, Rarity rarity) {
+        AbstractFirearmItem item = new AbstractFirearmItem(props, new Item.Settings().rarity(rarity));
+        AbstractFirearmItem registered = Registry.register(Registries.ITEM, new Identifier(IronAndWyrmMod.MOD_ID, name), item);
+        ALL_ITEMS.add(registered);
+        ALL_FIREARMS.add(registered);
+        return registered;
+    }
+
     public static List<Item> getAll() {
         return Collections.unmodifiableList(ALL_ITEMS);
     }
 
+    public static List<AbstractFirearmItem> getAllFirearms() {
+        return Collections.unmodifiableList(ALL_FIREARMS);
+    }
+
     public static void register() {
-        IronAndWyrmMod.LOGGER.debug("Registered {} items for {}", ALL_ITEMS.size(), IronAndWyrmMod.MOD_ID);
+        IronAndWyrmMod.LOGGER.debug("Registered {} items ({} firearms) for {}",
+            ALL_ITEMS.size(), ALL_FIREARMS.size(), IronAndWyrmMod.MOD_ID);
     }
 }

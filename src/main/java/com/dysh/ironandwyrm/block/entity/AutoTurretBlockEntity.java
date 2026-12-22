@@ -1,0 +1,248 @@
+package com.dysh.ironandwyrm.block.entity;
+
+import com.dysh.ironandwyrm.registry.ModBlockEntities;
+import com.dysh.ironandwyrm.registry.ModItems;
+import com.dysh.ironandwyrm.weapon.AmmoType;
+import com.dysh.ironandwyrm.weapon.ballistics.HitscanBallistics;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.mob.HostileEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.inventory.Inventories;
+import net.minecraft.inventory.Inventory;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.network.listener.ClientPlayPacketListener;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
+import net.minecraft.screen.Generic3x3ContainerScreenHandler;
+import net.minecraft.screen.NamedScreenHandlerFactory;
+import net.minecraft.screen.ScreenHandler;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.text.Text;
+import net.minecraft.util.collection.DefaultedList;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
+import org.jetbrains.annotations.Nullable;
+import software.bernie.geckolib.animatable.GeoBlockEntity;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.core.object.PlayState;
+import software.bernie.geckolib.util.GeckoLibUtil;
+
+import java.util.Comparator;
+import java.util.List;
+
+/**
+ * ARK-style defensive Auto-Turret powered by internal 3x3 ammo inventory.
+ * Fires server-side HitscanBallistics rays (zero BulletEntity overhead).
+ * Supports applyEmp(ticks) for Stage 4 Storm Dragon EMP blasts.
+ */
+public class AutoTurretBlockEntity extends BlockEntity implements GeoBlockEntity, Inventory, NamedScreenHandlerFactory {
+    public static final double RANGE = 28.0;
+    private static final int FIRE_INTERVAL_TICKS = 6;
+
+    private static final RawAnimation IDLE_ANIM = RawAnimation.begin().thenLoop("idle");
+    private static final RawAnimation FIRE_ANIM = RawAnimation.begin().thenPlay("fire");
+
+    private final DefaultedList<ItemStack> inventory = DefaultedList.ofSize(9, ItemStack.EMPTY);
+    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+
+    private int cooldown = 0;
+    private int empDisabledTicks = 0;
+    private float targetYaw = 0.0f;
+
+    public AutoTurretBlockEntity(BlockPos pos, BlockState state) {
+        super(ModBlockEntities.AUTO_TURRET, pos, state);
+    }
+
+    public float getTargetYaw() {
+        return targetYaw;
+    }
+
+    public boolean isEmpDisabled() {
+        return empDisabledTicks > 0;
+    }
+
+    public void applyEmp(int ticks) {
+        this.empDisabledTicks = Math.max(this.empDisabledTicks, ticks);
+        markDirty();
+        sync();
+    }
+
+    private void sync() {
+        if (world != null && !world.isClient) {
+            world.updateListeners(pos, getCachedState(), getCachedState(), 3);
+        }
+    }
+
+    public static void serverTick(World world, BlockPos pos, BlockState state, AutoTurretBlockEntity be) {
+        if (!(world instanceof ServerWorld serverWorld)) {
+            return;
+        }
+        if (be.empDisabledTicks > 0) {
+            be.empDisabledTicks--;
+            return;
+        }
+        if (be.cooldown > 0) {
+            be.cooldown--;
+            return;
+        }
+        ItemStack ammoStack = be.findAmmoStack();
+        if (ammoStack.isEmpty()) {
+            return;
+        }
+
+        Vec3d origin = Vec3d.ofCenter(pos).add(0.0, 0.45, 0.0);
+        Box scanBox = new Box(pos).expand(RANGE);
+        List<LivingEntity> targets = serverWorld.getEntitiesByClass(
+            LivingEntity.class,
+            scanBox,
+            e -> e.isAlive() && e instanceof HostileEntity && e.squaredDistanceTo(origin) <= RANGE * RANGE
+        );
+        if (targets.isEmpty()) {
+            return;
+        }
+        targets.sort(Comparator.comparingDouble(e -> e.squaredDistanceTo(origin)));
+        LivingEntity target = targets.get(0);
+        Vec3d targetPos = target.getEyePos().subtract(0, target.getHeight() * 0.25, 0);
+        Vec3d dir = targetPos.subtract(origin).normalize();
+
+        be.targetYaw = (float) (MathHelper.atan2(-dir.x, dir.z) * (180.0 / Math.PI));
+        be.sync();
+
+        boolean isMythril = ammoStack.isOf(ModItems.AMMO_50_MYTHRIL);
+        float dmg = isMythril ? 16.0f : 7.5f;
+        float pen = isMythril ? 0.85f : 0.45f;
+        int color = isMythril ? AmmoType.BMG_50_MYTHRIL.getTracerColor() : AmmoType.MM_556.getTracerColor();
+
+        HitscanBallistics.fire(serverWorld, new HitscanBallistics.ShotRequest(
+            origin.add(dir.multiply(0.65)),
+            dir,
+            null,
+            dmg,
+            24.0,
+            RANGE + 4.0,
+            pen,
+            1.25f,
+            isMythril ? 1.25f : 1.0f,
+            1,
+            color
+        ));
+
+        ammoStack.decrement(1);
+        be.cooldown = FIRE_INTERVAL_TICKS;
+        be.markDirty();
+        be.triggerAnim("main", "fire");
+        serverWorld.playSound(null, pos, SoundEvents.ENTITY_FIREWORK_ROCKET_LARGE_BLAST,
+            SoundCategory.BLOCKS, 0.55f, 1.65f);
+    }
+
+    private ItemStack findAmmoStack() {
+        for (ItemStack stack : inventory) {
+            if (!stack.isEmpty() && isValidTurretAmmo(stack.getItem())) {
+                return stack;
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    public static boolean isValidTurretAmmo(Item item) {
+        return item == ModItems.AMMO_556 || item == ModItems.AMMO_50_MYTHRIL || item == ModItems.AMMO_9MM;
+    }
+
+    @Override
+    protected void writeNbt(NbtCompound nbt) {
+        super.writeNbt(nbt);
+        Inventories.writeNbt(nbt, inventory);
+        nbt.putInt("EmpTicks", empDisabledTicks);
+        nbt.putFloat("TargetYaw", targetYaw);
+    }
+
+    @Override
+    public void readNbt(NbtCompound nbt) {
+        super.readNbt(nbt);
+        Inventories.readNbt(nbt, inventory);
+        empDisabledTicks = nbt.getInt("EmpTicks");
+        targetYaw = nbt.getFloat("TargetYaw");
+    }
+
+    @Override
+    public NbtCompound toInitialChunkDataNbt() {
+        return createNbt();
+    }
+
+    @Nullable
+    @Override
+    public Packet<ClientPlayPacketListener> toUpdatePacket() {
+        return BlockEntityUpdateS2CPacket.create(this);
+    }
+
+    @Override
+    public Text getDisplayName() {
+        return Text.translatable("container.iron_and_wyrm.auto_turret");
+    }
+
+    @Nullable
+    @Override
+    public ScreenHandler createMenu(int syncId, PlayerInventory playerInventory, PlayerEntity player) {
+        return new Generic3x3ContainerScreenHandler(syncId, playerInventory, this);
+    }
+
+    // Inventory
+    @Override
+    public int size() { return inventory.size(); }
+
+    @Override
+    public boolean isEmpty() {
+        for (ItemStack s : inventory) {
+            if (!s.isEmpty()) return false;
+        }
+        return true;
+    }
+
+    @Override
+    public ItemStack getStack(int slot) { return inventory.get(slot); }
+
+    @Override
+    public ItemStack removeStack(int slot, int amount) {
+        ItemStack res = Inventories.splitStack(inventory, slot, amount);
+        if (!res.isEmpty()) markDirty();
+        return res;
+    }
+
+    @Override
+    public ItemStack removeStack(int slot) { return Inventories.removeStack(inventory, slot); }
+
+    @Override
+    public void setStack(int slot, ItemStack stack) {
+        inventory.set(slot, stack);
+        markDirty();
+    }
+
+    @Override
+    public boolean canPlayerUse(PlayerEntity player) { return Inventory.canPlayerUse(this, player); }
+
+    @Override
+    public void clear() { inventory.clear(); }
+
+    // GeckoLib
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<>(this, "main", 2, state -> state.setAndContinue(IDLE_ANIM))
+            .triggerableAnim("fire", FIRE_ANIM));
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() { return cache; }
+}

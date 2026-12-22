@@ -1,0 +1,26 @@
+package com.dysh.ironandwyrm.client.render;
+
+import com.dysh.ironandwyrm.IronAndWyrmMod;
+import com.dysh.ironandwyrm.block.entity.AutoTurretBlockEntity;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.minecraft.util.Identifier;
+import software.bernie.geckolib.core.animation.AnimationState;
+import software.bernie.geckolib.core.object.DataTicket;
+import software.bernie.geckolib.model.DefaultedBlockGeoModel;
+import software.bernie.geckolib.renderer.GeoBlockRenderer;
+
+@Environment(EnvType.CLIENT)
+public class AutoTurretGeoRenderer extends GeoBlockRenderer<AutoTurretBlockEntity> {
+    public AutoTurretGeoRenderer() {
+        super(new DefaultedBlockGeoModel<>(new Identifier(IronAndWyrmMod.MOD_ID, "auto_turret")) {
+            @Override
+            public void setCustomAnimations(AutoTurretBlockEntity animatable, long instanceId, AnimationState<AutoTurretBlockEntity> animationState) {
+                super.setCustomAnimations(animatable, instanceId, animationState);
+                this.getBone("head").ifPresent(head ->
+                    head.setRotY((float) Math.toRadians(-animatable.getTargetYaw()))
+                );
+            }
+        });
+    }
+}

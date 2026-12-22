@@ -20,6 +20,15 @@ public final class ModBlockEntities {
         ).build()
     );
 
+    public static final BlockEntityType<com.dysh.ironandwyrm.block.entity.AutoTurretBlockEntity> AUTO_TURRET = Registry.register(
+        Registries.BLOCK_ENTITY_TYPE,
+        new Identifier(IronAndWyrmMod.MOD_ID, "auto_turret"),
+        FabricBlockEntityTypeBuilder.create(
+            com.dysh.ironandwyrm.block.entity.AutoTurretBlockEntity::new,
+            ModBlocks.AUTO_TURRET
+        ).build()
+    );
+
     private ModBlockEntities() {
     }
 

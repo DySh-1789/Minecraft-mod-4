@@ -37,5 +37,6 @@ public class ModLootTableProvider extends FabricBlockLootTableProvider {
         addDrop(ModBlocks.GUNSMITH_BENCH);
         addDrop(ModBlocks.FABRICATOR);
         addDrop(ModBlocks.ARCANE_REPLICATOR);
+        addDrop(ModBlocks.AUTO_TURRET);
     }
 }

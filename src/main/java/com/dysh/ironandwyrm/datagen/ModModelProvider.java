@@ -60,6 +60,9 @@ public class ModModelProvider extends FabricModelProvider {
     @Override
     public void generateItemModels(ItemModelGenerator gen) {
         for (Item item : ModItems.getAll()) {
+            if (item instanceof com.dysh.ironandwyrm.weapon.AbstractFirearmItem) {
+                continue; // GeckoLib 3D item models use custom builtin/entity JSONs
+            }
             gen.register(item, Models.GENERATED);
         }
     }

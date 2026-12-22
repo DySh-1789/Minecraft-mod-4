@@ -33,7 +33,8 @@ public class ModBlockTagProvider extends FabricTagProvider.BlockTagProvider {
             .add(ModBlocks.MANA_CRYSTAL_CLUSTER)
             .add(ModBlocks.GUNSMITH_BENCH)
             .add(ModBlocks.FABRICATOR)
-            .add(ModBlocks.ARCANE_REPLICATOR);
+            .add(ModBlocks.ARCANE_REPLICATOR)
+            .add(ModBlocks.AUTO_TURRET);
 
         getOrCreateTagBuilder(BlockTags.NEEDS_STONE_TOOL)
             .add(ModBlocks.SULFUR_ORE)
@@ -51,7 +52,8 @@ public class ModBlockTagProvider extends FabricTagProvider.BlockTagProvider {
             .add(ModBlocks.TUNGSTEN_BLOCK)
             .add(ModBlocks.MANA_CRYSTAL_BLOCK)
             .add(ModBlocks.MANA_CRYSTAL_CLUSTER)
-            .add(ModBlocks.FABRICATOR);
+            .add(ModBlocks.FABRICATOR)
+            .add(ModBlocks.AUTO_TURRET);
 
         getOrCreateTagBuilder(BlockTags.NEEDS_DIAMOND_TOOL)
             .add(ModBlocks.MYTHRIL_ORE)
